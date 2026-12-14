@@ -95,7 +95,20 @@ function adatLap_() {
 }
 
 /* ---------- olvasható lapok ---------- */
-var M4_FELADAT = {felulet: 'Munkafelületek, vágódeszkák', grill: 'Grill, sütők', kezmoso: 'Kézmosó, mosogató', padlo: 'Padló',
+var DC_TETEL = {
+  viz: ['Személyi higiénia', 'Hideg-meleg víz megléte'], fert: ['Személyi higiénia', 'Fertőtlenítőszer, papírtörölköző'],
+  ruha: ['Személyi higiénia', 'Munka- és védőruha megléte, viselése, előírások betartása'],
+  hhom: ['Hűtőtárolók (büfékocsi)', 'Hőmérők, hőmérséklet-kijelzők megléte'], hszak: ['Hűtőtárolók (büfékocsi)', 'Termékek szakosítása, tárolása'],
+  hmusz: ['Hűtőtárolók (büfékocsi)', 'Hűtőtárolók műszaki állapota'],
+  fal: ['Telephely', 'Fal, padozat tisztasága'], bere: ['Telephely', 'Berendezések tisztasága, műszaki állapota'],
+  tszak: ['Telephely', 'Termékek szakosított tárolása'], hull: ['Telephely', 'Hulladékgyűjtők állapota'],
+  lejar: ['Telephely', 'Minőségmegőrzési és fogyaszthatósági idők'], rovar: ['Telephely', 'Rovar és rágcsáló elleni védelem'],
+  eszk: ['Mosogatás, takarítás', 'Eszközök, tisztítószerek megléte, állapota'], mosog: ['Mosogatás, takarítás', 'Mosogató, csepegtető állapota, tisztasága'],
+  mkiir: ['Mosogatás, takarítás', 'Mosogatás menetének kiírása'], tiszta: ['Mosogatás, takarítás', 'Tiszta eszközök tárolása'],
+  tkiir: ['Mosogatás, takarítás', 'Takarítás menetének kiírása'],
+  kber: ['Büfékocsi', 'Berendezés tisztasága, műszaki állapota'], kdok: ['Büfékocsi', 'Működéshez szükséges dokumentumok megléte'],
+  karb: ['Karbantartás', 'Karbantartás utáni tisztítás']};
+var M4_FELADAT = {felulet: 'Munkafelületek, vágódeszkák', grill: 'Grill, sütők, fritőz',kezmoso: 'Kézmosó, mosogató', padlo: 'Padló',
   hulladek: 'Hulladék ürítése', dobozok: 'Szállítódobozok', viz: 'Ivóvíztartály (friss víz)'};
 var M4B_FELADAT = {hutok: 'Hűtők kiürítése, lemosása, fertőtlenítése, szárítása', gyujtok: 'Hulladékgyűjtők mosása, fertőtlenítése',
   jarmu: 'Szállító jármű rakterének takarítása', falak: 'Falak, ajtók, polcok, ablakok lemosása',
@@ -136,12 +149,44 @@ function olvashatoLapok_(vals, changed) {
     }).sort(szerint(function (r) { return r[0] + r[4] + r[1]; })));
 
   if (changed.m3) lap_('M3 Hőkezelés',
-    ['Dátum', 'Idő', 'Termék', 'Maghőm. (°C)', 'Melegen tartás kezdete', '1. óra (°C)', '2. óra (°C)', '3. óra (°C)', 'Lezárva', 'Javítás', 'Aláírás'],
+    ['Dátum', 'Idő', 'Termék', 'Maghőm. sütés után (°C)', 'Javítás', 'Aláírás'],
     v('m3').sort(szerint(function (r) { return r.date + r.time; })).map(function (r) {
-      var h = r.h || [];
-      return [r.date, r.time, r.product, r.core, ora(r.holdStart), h[0], h[1], h[2],
-        r.closedAt ? dt(r.closedAt) + ' ' + r.closeReason : (r.holdStart ? 'folyamatban' : ''), javit(r), r.who];
+      return [r.date, r.time, r.product, r.core, javit(r), r.who];
     }));
+
+  if (changed.truck) lap_('Büfékocsi használat', ['Dátum', 'Használatban', 'Helyszín / rendezvény', 'Idő', 'Rögzítette'],
+    (docs.truck || []).map(function (d) { var r = d.v; return [d.p[1], r.used ? 'Igen' : 'Nem', r.place, r.t, r.who]; })
+      .sort(szerint(function (r) { return r[0]; })));
+
+  if (changed.dc) lap_('Napi ellenőrző lap', ['Dátum', 'Terület', 'Követelmény', 'Eredmény', 'Idő', 'Aláírás'],
+    (docs.dc || []).map(function (d) {
+      var t = DC_TETEL[d.p[2]] || ['', d.p[2]], r = d.v;
+      return [d.p[1], t[0], t[1], {ok: '✓ megfelelő', bad: '– hiányosság', na: 'nem volt'}[r.s] || r.s, r.t, r.who];
+    }).sort(szerint(function (r) { return r[0] + r[4]; })));
+
+  if (changed.oil) lap_('Sütőzsiradék', ['Fritőz', 'Betöltés', 'Mennyiség (l)', 'Sütési üzemóra összesen', 'Nap végi selejtek', 'Lezárva (olajcsere)', 'Rögzítette'],
+    v('oil').sort(szerint(function (b) { return b.filledAt; })).map(function (b) {
+      var ms = (b.runs || []).reduce(function (s, r) { return s + ((r.e ? Date.parse(r.e) : Date.now()) - Date.parse(r.s)); }, 0);
+      var perc = Math.floor(ms / 60000);
+      return [b.fryer, dt(b.filledAt), b.liters, Math.floor(perc / 60) + ':' + ('0' + perc % 60).slice(-2) + (ms >= 8 * 3600e3 ? ' (túllépve!)' : ''),
+        (b.discards || []).map(function (x) { return x.date + ': ' + x.liters + ' l'; }).join('; '), dt(b.closedAt), b.who];
+    }));
+
+  if (changed.cal) lap_('Hőmérő-kalibrálás', ['Dátum', 'Idő', 'Hőmérő', 'Jeges víz (°C)', 'Forrásban lévő víz (°C)', 'Megfelelő', 'Aláírás'],
+    v('cal').sort(szerint(function (r) { return r.date + r.time; })).map(function (r) {
+      return [r.date, r.time, r.thermo, r.ice, r.boil, r.ok ? 'Igen' : 'Nem', r.who];
+    }));
+
+  if (changed.edu) lap_('Oktatás', ['Dátum', 'Oktatás témája', 'Résztvevők', 'Oktató', 'Időtartam', 'Rögzítette'],
+    v('edu').sort(szerint(function (r) { return r.date; })).map(function (r) {
+      return [r.date, r.topic, (r.people || []).join(', '), r.trainer, r.duration, r.who];
+    }));
+
+  if (changed.pest) lap_('Rovarirtás', ['Dátum', 'Végezte', 'Használt vegyszerek', 'Ellenőrzés, megjegyzés', 'Rögzítette'],
+    v('pest').sort(szerint(function (r) { return r.date; })).map(function (r) { return [r.date, r.by, r.chems, r.note, r.who]; }));
+
+  if (changed.cloth) lap_('Munkaruha', ['Név', 'Elfogadta'],
+    (docs.cloth || []).map(function (d) { return [decodeURIComponent(d.p[1]), d.v.date]; }));
 
   if (changed.m4) lap_('M4 Napi takarítás', ['Dátum', 'Feladat', 'Idő', 'Aláírás'],
     (docs.m4 || []).map(function (d) { return [d.p[1], M4_FELADAT[d.p[2]] || d.p[2], d.v.t, d.v.who]; })

@@ -78,6 +78,28 @@ nav button.lock{margin-top:auto;border:1px dashed #5A6E7A;border-radius:var(--r)
 .sync.run{color:#2A65A8}
 .sync.off{color:var(--muted);border-style:dashed}
 .sync.err{color:#fff;background:var(--bad);border-color:var(--bad)}
+.truck{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:var(--r);border:2px dashed var(--line);background:var(--panel);margin:4px 0 8px}
+.truck.on{border:2px solid var(--frozen);background:#E3ECF5}
+.tile.off{opacity:.6}
+.oil{display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:var(--panel);border:2px solid var(--line);border-left:8px solid var(--hot);border-radius:var(--r);padding:14px 16px;margin-bottom:10px}
+.oil.warn{border-color:#D9B35A;background:var(--warn-bg)}
+.oil.bad{border-color:var(--bad);background:var(--bad-bg)}
+.oilh{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0}
+.oilh small{font-size:15px;font-weight:400;color:var(--muted)}
+.oilbar{height:10px;background:#E4E9EC;border-radius:5px;overflow:hidden;max-width:360px}
+.oilbar span{display:block;height:100%;background:var(--ok)}
+.oil.warn .oilbar span{background:var(--hot)}
+.oil.bad .oilbar span{background:var(--bad)}
+.dcg{background:var(--panel);border:2px solid var(--line);border-radius:var(--r);padding:8px 12px;margin-bottom:10px}
+.dcgh{font-weight:700;color:var(--muted);font-size:15px;margin:4px 0 6px}
+.dci{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 4px;border-top:1px solid var(--line)}
+.dci:first-of-type{border-top:0}
+.dcs{flex:none;width:44px;height:36px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:15px}
+.dci.ok .dcs{background:var(--ok);border-color:var(--ok);color:#fff;font-size:22px}
+.dci.bad .dcs{background:var(--bad);border-color:var(--bad);color:#fff;font-size:24px}
+.dci.na .dcs{background:#EEF2F4;color:var(--muted)}
+.dci .m{font-size:13px;color:var(--muted)}
+.rules{margin:0 0 14px;padding-left:20px;line-height:1.5}
 .bigcode{font-size:64px;font-weight:700;letter-spacing:12px;text-align:center;font-variant-numeric:tabular-nums;padding:10px 0}
 .tile.empty .val{font-size:20px;color:var(--muted);font-weight:400}
 .tile.ok .val{color:var(--ok)}
@@ -164,7 +186,7 @@ td.ok{color:var(--ok)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:14px 24px;border-radius:30px;font-weight:700;z-index:20;max-width:90vw;text-align:center}
 #toast[hidden]{display:none}
 #toast.bad{background:var(--bad)}
-.ugrid{display:grid;grid-template-columns:2fr 1.3fr 1.4fr 96px;gap:10px;align-items:center;margin-bottom:10px}
+.ugrid{display:grid;grid-template-columns:2fr 1.2fr 1.3fr 1.3fr 96px;gap:10px;align-items:center;margin-bottom:10px}
 .ugrid select{padding:12px 8px}
 .uhead{font-size:15px;font-weight:700;color:var(--muted);margin-bottom:6px}
 .uro{padding:10px 0;border-bottom:1px solid var(--line);margin:0}
@@ -178,7 +200,7 @@ td.ok{color:var(--ok)}
   nav button{flex-direction:column;align-items:flex-start;padding:12px 10px;font-size:15px;gap:4px}
   main{padding:16px 16px 60px}
   .cols{grid-template-columns:1fr}
-  .ugrid{grid-template-columns:1fr 1fr 96px;row-gap:8px}
+  .ugrid{grid-template-columns:1fr 1fr;row-gap:8px}
   .ugrid>:first-child{grid-column:1/-1}
 }
 @media (max-width:600px){
@@ -259,8 +281,8 @@ const ACTIONS = {
   other:  ['Termék selejtezve', 'Kártevőirtó szakcég értesítve', 'Szerviz hívva', 'Beszállító értesítve'],
 };
 const M4_TASKS = [
-  ['felulet','Munkafelületek, vágódeszkák'], ['grill','Grill, sütők'], ['kezmoso','Kézmosó, mosogató'], ['padlo','Padló'],
-  ['hulladek','Hulladék ürítése'], ['dobozok','Szállítódobozok'], ['viz','Ivóvíztartály (friss víz)'],
+  ['felulet','Munkafelületek, vágódeszkák'], ['grill','Grill, sütők, fritőz','truck'], ['kezmoso','Kézmosó, mosogató'], ['padlo','Padló'],
+  ['hulladek','Hulladék ürítése'], ['dobozok','Szállítódobozok','truck'], ['viz','Ivóvíztartály (friss víz)','truck'],
 ];
 const M4B_WEEKLY = [
   ['hutok','Hűtők (háttérkonyha és mozgó egység): kiürítés, lemosás, fertőtlenítés, szárítás'],
@@ -273,6 +295,32 @@ const M4B_MONTHLY = [
   ['fagyaszto','Fagyasztó leolvasztása, takarítása','Szükség szerint'],
 ];
 
+// napi ellenőrző lap (a hivatalos kézikönyv 5.1.1 melléklete szerint); loc: truck = csak büfékocsi-használatkor, opt = ha volt ilyen
+const DC_GROUPS = [
+  ['Személyi higiénia', '', [['viz', 'Hideg-meleg víz megléte'], ['fert', 'Fertőtlenítőszer, papírtörölköző'],
+    ['ruha', 'Munka- és védőruha megléte, viselése, előírások betartása']]],
+  ['Hűtőtárolók (büfékocsi)', 'truck', [['hhom', 'Hőmérők, hőmérséklet-kijelzők megléte'], ['hszak', 'Termékek szakosítása, tárolása'],
+    ['hmusz', 'Hűtőtárolók műszaki állapota']]],
+  ['Telephely', '', [['fal', 'Fal, padozat tisztasága'], ['bere', 'Berendezések tisztasága, műszaki állapota'],
+    ['tszak', 'Termékek szakosított tárolása'], ['hull', 'Hulladékgyűjtők állapota'],
+    ['lejar', 'Minőségmegőrzési és fogyaszthatósági idők'], ['rovar', 'Rovar és rágcsáló elleni védelem']]],
+  ['Mosogatás, takarítás', '', [['eszk', 'Eszközök, tisztítószerek megléte, állapota'], ['mosog', 'Mosogató, csepegtető állapota, tisztasága'],
+    ['mkiir', 'Mosogatás menetének kiírása'], ['tiszta', 'Tiszta eszközök tárolása'], ['tkiir', 'Takarítás menetének kiírása']]],
+  ['Büfékocsi', 'truck', [['kber', 'Berendezés tisztasága, műszaki állapota'], ['kdok', 'Működéshez szükséges dokumentumok megléte']]],
+  ['Karbantartás', 'opt', [['karb', 'Karbantartás utáni tisztítás (ha volt karbantartás)']]],
+];
+const DC_ITEMS = DC_GROUPS.flatMap(([g, loc, items]) => items.map(([k, l]) => ({k, l, g, loc})));
+// sütőzsiradék: legfeljebb 8 üzemóra (CCP)
+const OIL_MAX = 8 * 3600e3, OIL_WARN = 7.5 * 3600e3;
+Object.assign(ACTIONS, {
+  oil: ['Olaj lecserélve', 'Sütés leállítva az olajcseréig'],
+  cal: ['Hőmérő lecserélve', 'Hőmérő javításra, újrakalibrálásra küldve'],
+  dc:  ['Hiányosság azonnal pótolva', 'Javítás, szerviz megrendelve', 'Felelős értesítve'],
+});
+const CAL_ICE = {scale: [-5, 5], lo: -1, hi: 1, label: '0 °C ±1 °C'};
+const CAL_BOIL = {scale: [90, 105], lo: 99, hi: 101, label: 'kb. 100 °C ±1 °C'};
+const EDU_TOPICS = ['Higiéniai oktatás', 'HACCP-oktatás', 'Allergén-oktatás', 'Munkaköri oktatás', 'Tisztítószerek használata'];
+
 /* ---------- adatok ---------- */
 const KEY = 'haccp-naplo-v2';
 const DEFAULT = () => ({
@@ -280,11 +328,12 @@ const DEFAULT = () => ({
     business: 'Szaszyfood',
     workers: ['Üzemeltető', 'Munkatárs'],
     units: [
-      {id:'h1', name:'Hűtő 1', kind:'cold', slots:['reggel','este']},
-      {id:'h2', name:'Hűtő 2', kind:'cold', slots:['reggel','este']},
-      {id:'f1', name:'Fagyasztó', kind:'frozen', slots:['reggel','este']},
-      {id:'mu', name:'Mozgó egység hűtő', kind:'cold', slots:['nyitáskor','napközben']},
+      {id:'h1', name:'Hűtő 1', kind:'cold', slots:['reggel','este'], loc:'base'},
+      {id:'h2', name:'Hűtő 2', kind:'cold', slots:['reggel','este'], loc:'base'},
+      {id:'f1', name:'Fagyasztó', kind:'frozen', slots:['reggel','este'], loc:'base'},
+      {id:'mu', name:'Büfékocsi hűtő', kind:'cold', slots:['nyitáskor','napközben'], loc:'truck'},
     ],
+    fryers: ['Fritőz'],
     // M7 beszállítói lista: {id, name, address, felir, contact}
     supList: [],
     // terméklista: {id, name, storage:'cold'|'frozen'|'dry', suppliers:[supId], thaw, cook}
@@ -296,6 +345,7 @@ const DEFAULT = () => ({
     ],
   },
   who: '', m1: [], m2: {}, m3: [], m4: {}, m4b: {}, m6: [], m9: [], review: {}, lastExport: null, recent: {sup: {}, prod: {}},
+  truck: {}, oil: [], dc: {}, cal: [], edu: [], pest: [], cloth: {},
 });
 let S;
 try { S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); } catch { S = DEFAULT(); }
@@ -306,11 +356,23 @@ function migrate(){
   if (!st.prodList) st.prodList = (st.products || []).map(n => ({id: uid(), name: n, storage: /pogácsa/i.test(n) ? 'frozen' : 'cold', suppliers: [], thaw: /pogácsa/i.test(n), cook: true}));
   delete st.suppliers; delete st.products;
   S.recent ||= {sup: {}, prod: {}};
+  st.units.forEach(u => { if (!u.loc) u.loc = u.id === 'mu' || /mozgó|büfé|kocsi/i.test(u.name) ? 'truck' : 'base'; });
+  st.fryers ||= ['Fritőz'];
 }
 migrate();
 const STORAGE = {cold: 'Hűtött', frozen: 'Fagyasztott', dry: 'Száraz'};
 const findSup = id => S.settings.supList.find(s => s.id === id);
 const findProd = id => S.settings.prodList.find(p => p.id === id);
+
+// büfékocsi: csak akkor kell a hűtőit mérni és a takarítását vezetni, ha aznap használatban van
+const LOC = {base: 'Bázistelephely', truck: 'Büfékocsi'};
+const truckUsed = date => !!S.truck[date]?.used;
+const unitActive = (u, date) => u.loc !== 'truck' || truckUsed(date);
+const taskActive = (t, date) => t[2] !== 'truck' || truckUsed(date);
+// sütőzsiradék
+const activeOil = f => S.oil.find(b => b.fryer === f && !b.closedAt);
+const oilMs = b => b.runs.reduce((s, r) => s + ((r.e ? Date.parse(r.e) : Date.now()) - Date.parse(r.s)), 0);
+const oilRunning = b => b.runs.some(r => !r.e);
 
 /* ---------- szinkron a Google Táblázattal (kétirányú) ----------
    Az adatokat kis „dokumentumokra” bontjuk (pl. m2/2026-12-14/h1_reggel). Mentéskor összevetjük
@@ -322,8 +384,8 @@ try { SY = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null') || {}; } catch {
 SY = Object.assign({url: '', token: '', cursor: 0, known: {}, dirty: {}, device: uid(), last: null, err: ''}, SY);
 function saveSY(){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(SY)); } catch {} }
 
-const ARR_COLS = ['m1', 'm3', 'm6', 'm9'];
-const SET_KEYS = ['business', 'workers', 'units', 'supList', 'prodList'];
+const ARR_COLS = ['m1', 'm3', 'm6', 'm9', 'oil', 'cal', 'edu', 'pest'];
+const SET_KEYS = ['business', 'workers', 'units', 'supList', 'prodList', 'fryers'];
 function flatten(){
   const out = {};
   ARR_COLS.forEach(c => S[c].forEach(r => { out[`${c}/${r.id}`] = r; }));
@@ -331,6 +393,9 @@ function flatten(){
   Object.entries(S.m4).forEach(([d, day]) => Object.entries(day.tasks || {}).forEach(([k, r]) => { out[`m4/${d}/${k}`] = r; }));
   Object.entries(S.m4b).forEach(([p, box]) => Object.entries(box).forEach(([k, r]) => { out[`m4b/${p}/${k}`] = r; }));
   Object.entries(S.review).forEach(([w, r]) => { out[`review/${w}`] = r; });
+  Object.entries(S.truck).forEach(([d, r]) => { out[`truck/${d}`] = r; });
+  Object.entries(S.dc).forEach(([d, day]) => Object.entries(day).forEach(([k, r]) => { out[`dc/${d}/${k}`] = r; }));
+  Object.entries(S.cloth).forEach(([n, r]) => { out[`cloth/${encodeURIComponent(n)}`] = r; });
   SET_KEYS.forEach(k => { out[`set/${k}`] = S.settings[k]; });
   out['set/opCode'] = S.opCode ?? null;
   return out;
@@ -350,6 +415,12 @@ function applyDoc(key, val, del){
     if (del) { if (S.m4b[a]) delete S.m4b[a][b]; } else (S.m4b[a] ||= {})[b] = val;
   } else if (c === 'review') {
     if (del) delete S.review[a]; else S.review[a] = val;
+  } else if (c === 'truck') {
+    if (del) delete S.truck[a]; else S.truck[a] = val;
+  } else if (c === 'dc') {
+    if (del) { if (S.dc[a]) delete S.dc[a][b]; } else (S.dc[a] ||= {})[b] = val;
+  } else if (c === 'cloth') {
+    const n = decodeURIComponent(a); if (del) delete S.cloth[n]; else S.cloth[n] = val;
   } else if (c === 'set') {
     if (a === 'opCode') S.opCode = del ? null : val;
     else if (!del && val != null && SET_KEYS.includes(a)) S.settings[a] = val;
@@ -476,8 +547,9 @@ let view = 'today';
 let modal = null;          // függvény, ami a modál HTML-jét adja
 let padState = null;
 let weekOffset = 0;
+let dcOpen = false;        // napi ellenőrzés részletei nyitva
 let unitDraft = null;      // hűtők szerkesztés alatt (Mentésig nem élesedik)
-const drafts = {m1: null, m9: {product:'', qty:'', unit:'kg'}, dev: null, review: null};
+const drafts = {m1: null, m9: {product:'', qty:'', unit:'kg'}, dev: null, review: null, truck: null, oil: null, cal: null, edu: null, pest: null};
 const newM1 = () => ({supplier:'', product:'', qty:'', unit:'kg', doc:'', bestBefore:'', type:'cold', temp:null, packOk:true, accepted:null, note:''});
 
 /* ---------- toast ---------- */
@@ -489,15 +561,14 @@ function toast(msg, bad){
 
 /* ---------- navigáció ---------- */
 const NAV = [
-  ['today','Ma'], ['m1','Áruátvétel'], ['m3','Sütés, melegen tartás'], ['m9','Felolvasztás'],
-  ['week','Heti feladatok'], ['m6','Eltérések'], ['export','Excel és mentés'], ['settings','Beállítások', 'op'], ['admin','Admin', 'admin'],
+  ['today','Ma'], ['m1','Áruátvétel'], ['m3','Sütés'], ['m9','Felolvasztás'],
+  ['week','Heti feladatok'], ['m6','Eltérések'], ['egyeb','Egyéb nyilvántartások'], ['export','Excel és mentés'], ['settings','Beállítások', 'op'], ['admin','Admin', 'admin'],
 ];
 const allowed = need => !need || (need === 'op' ? isOp() : isAdmin());
 const openDevs = () => S.m6.filter(d => !d.immediate);
-const activeHolds = () => S.m3.filter(r => r.holdStart && !r.closedAt);
 const activeThaws = () => S.m9.filter(r => !r.end);
 function renderNav(){
-  const badge = {m6: openDevs().length, m3: activeHolds().length, m9: activeThaws().length};
+  const badge = {m6: openDevs().length, m9: activeThaws().length, egyeb: dueOther().length};
   $('#nav').innerHTML = `<div class="brand">HACCP napló<small>${esc(S.settings.business || 'Mozgó büfé')}</small></div>` +
     NAV.filter(([,, need]) => allowed(need)).map(([k,l]) => `<button data-act="go" data-v="${k}" ${view===k?'aria-current="page"':''}><span>${l}</span>${badge[k] ? `<span class="badge ${k==='m6'?'':'info'}">${badge[k]}</span>` : ''}</button>`).join('') +
     (isOp() ? '' : `<button class="lock" data-act="login"><span>Üzemeltetői belépés</span></button>`);
@@ -530,6 +601,9 @@ function dayLabel(date){
 }
 function m2Tile(u, slot, date){
   const rec = (S.m2[date] || {})[`${u.id}_${slot}`];
+  if (!rec && !unitActive(u, date)) return `<button class="tile ${u.kind} empty off" data-act="truckOn">
+    <div><div class="name">${esc(u.name)}</div><div class="slot">${esc(slot)} · ${LIMITS[u.kind].label}</div></div>
+    <div class="prev"><b>Ma nem használt</b></div><div class="prev">Érintsd meg, ha mégis használatban van</div></button>`;
   if (!rec) {
     const p = lastBefore(S.m2, date, day => day[`${u.id}_${slot}`]);
     return `<button class="tile ${u.kind} empty" data-act="m2" data-u="${u.id}" data-s="${esc(slot)}">
@@ -548,22 +622,6 @@ function m2Tile(u, slot, date){
     <div class="val ${extra ? 'sm' : ''}">${rc?.v != null ? `<span class="bad">${valHTML(rec, 'v')}</span> → ${valHTML(rec, 'rc')}` : valHTML(rec, 'v')}<small>°C</small></div>
     <div class="meta">${meta}</div></button>`;
 }
-function holdRow(r){
-  const el = Date.now() - new Date(r.holdStart).getTime();
-  const over = el >= 3*3600e3;
-  const n = (r.h || []).length;
-  const dueNow = n < 3 && el >= (n+1)*3600e3;
-  return `<div class="hold ${over?'over':''}">
-    <div><div class="title">${esc(r.product)}</div>
-      <div class="meta">Melegen tartás kezdete: ${hm(new Date(r.holdStart))} · sütés után ${valHTML(r, 'core')} °C</div>
-      <div class="vals">${[0,1,2].map(i => `${i+1}. óra: ${r.h && r.h[i]!=null ? `<button class="vbtn ${evalT(r.h[i],LIMITS.hold)==='bad'?'bad':''}" data-act="corr" data-log="m3" data-id="${r.id}" data-field="h${i}" aria-label="${i+1}. óra javítása"><b>${valHTML(r, 'h'+i)} °C</b></button>` : '–'}`).join(' &nbsp; ')}</div></div>
-    <div class="timer">${dur(el)}<div class="meta">${over ? '<span class="bad">3 óra letelt, selejtezni kell</span>' : 'eltelt / max 3:00'}</div></div>
-    <div class="actions">
-      ${n < 3 && !over ? `<button class="btn small ${dueNow?'due':''}" data-act="holdMeasure" data-id="${r.id}">${n+1}. óra mérése</button>` : ''}
-      <button class="btn small" data-act="holdClose" data-id="${r.id}" data-r="elfogyott">Elfogyott</button>
-      <button class="btn small ${over?'danger':''}" data-act="holdClose" data-id="${r.id}" data-r="selejtezve">Selejtezve</button>
-    </div></div>`;
-}
 function thawRow(r){
   const late = r.useBy && Date.now() > new Date(r.useBy).getTime();
   return `<div class="hold ${late?'over':''}" style="border-left-color:var(--cold)">
@@ -577,10 +635,54 @@ function thawRow(r){
       <button class="btn small" data-act="thawDel" data-id="${r.id}" style="margin-left:auto">Törlés</button>
     </div></div>`;
 }
+function truckCardHTML(date){
+  const t = S.truck[date];
+  return t?.used
+    ? `<div class="truck on"><div><b>Büfékocsi ma használatban</b><div class="muted">${esc(t.place || 'helyszín nincs megadva')} · ${t.t} · ${esc(t.who)}</div></div>
+        <div class="row"><button class="btn small" data-act="truckOn">Helyszín</button><button class="btn small" data-act="truckOff">Mégsem használjuk</button></div></div>`
+    : `<div class="truck"><div><b>Büfékocsi ma nem használt</b><div class="muted">A büfékocsi hűtőit és takarítását csak akkor kell vezetni, ha használatban van.</div></div>
+        <button class="btn primary" data-act="truckOn">Használatba veszem</button></div>`;
+}
+function oilCardHTML(f){
+  const b = activeOil(f);
+  if (!b) return `<div class="oil"><div style="flex:1"><b>${esc(f)}</b><div class="muted">Nincs rögzített olaj.</div></div>
+    <button class="btn small primary" data-act="oilFill" data-f="${esc(f)}">Olaj betöltése</button></div>`;
+  const ms = oilMs(b), run = oilRunning(b), pct = Math.min(100, ms / OIL_MAX * 100);
+  const st = ms >= OIL_MAX ? 'bad' : ms >= OIL_WARN ? 'warn' : 'ok';
+  return `<div class="oil ${st}"><div style="flex:1;min-width:200px"><b>${esc(f)}</b> <span class="muted">· betöltve ${fmtDT(b.filledAt)}, ${esc(b.liters)} l</span>
+      <div class="oilh">${dur(ms)} <small>/ 8:00 üzemóra${run ? ' · sütés folyamatban' : ''}</small></div>
+      <div class="oilbar"><span style="width:${pct}%"></span></div>
+      ${ms >= OIL_MAX ? '<div class="bad">Elérte a 8 üzemórát: az olajat cserélni kell!</div>' : ms >= OIL_WARN ? '<div style="color:var(--warn);font-weight:700">Hamarosan cserélni kell.</div>' : ''}</div>
+    <div class="row"><button class="btn small ${run ? 'danger' : 'okb'}" data-act="${run ? 'oilStop' : 'oilStart'}" data-f="${esc(f)}">${run ? 'Sütés áll' : 'Sütés indul'}</button>
+      <button class="btn small" data-act="oilDisc" data-f="${esc(f)}">Nap végi selejt</button>
+      <button class="btn small" data-act="oilFill" data-f="${esc(f)}">Olajcsere</button></div></div>`;
+}
+function dcHTML(date){
+  const day = S.dc[date] || {}, items = DC_ITEMS.filter(i => i.loc !== 'truck' || truckUsed(date));
+  const done = items.filter(i => day[i.k]).length, bad = items.filter(i => day[i.k]?.s === 'bad').length;
+  const head = `<h2>Napi ellenőrzés <span class="sub">${done}/${items.length} kész${bad ? ` · <span class="bad">${bad} hiányosság</span>` : ''}</span></h2>
+    <div class="row" style="margin-bottom:10px">${done < items.length ? '<button class="btn okb" data-act="dcAllOk">Minden (más) rendben</button>' : ''}
+      <button class="btn small" data-act="dcToggle">${dcOpen ? 'Részletek elrejtése' : 'Részletek, hiányosság jelölése'}</button></div>`;
+  if (!dcOpen) return head;
+  return head + DC_GROUPS.filter(([, loc]) => loc !== 'truck' || truckUsed(date)).map(([g, , list]) =>
+    `<div class="dcg"><div class="dcgh">${esc(g)}</div>${list.map(([k, l]) => { const r = day[k];
+      const sym = !r ? '' : r.s === 'ok' ? '✓' : r.s === 'bad' ? '–' : 'n.a.';
+      return `<button class="dci ${r ? r.s : ''}" data-act="dcTap" data-k="${k}"><span class="dcs">${sym}</span><span>${esc(l)}${r ? `<span class="m"> · ${r.t} · ${esc(r.who)}</span>` : ''}</span></button>`; }).join('')}</div>`).join('')
+    + '<p class="muted" style="font-size:14px">Érintés: ✓ megfelelő → – hiányosság (rögzíti az eltérést) → törlés.</p>';
+}
+// esedékes ritkább nyilvántartások
+function dueOther(){
+  const out = [], now = Date.now(), last = arr => arr.reduce((m, r) => Math.max(m, tsOf(r)), 0);
+  const lc = last(S.cal); if (!lc || now - lc > 31 * 864e5) out.push('hőmérő-kalibrálás');
+  const lp = last(S.pest); if (!lp || now - lp > 182 * 864e5) out.push('rovar- és rágcsálóirtás');
+  if (S.who && !S.cloth[S.who]) out.push(`munkaruha-szabályzat elfogadása (${S.who})`);
+  return out;
+}
 function viewToday(){
   const d = new Date(), date = ymd(d);
   const cores = S.m3.filter(r => r.date === date).length;
   const m4 = (S.m4[date] || {}).tasks || {};
+  const tasks = M4_TASKS.filter(t => taskActive(t, date));
   const wk = isoWeek(d), wdone = M4B_WEEKLY.filter(([k]) => (S.m4b[wk] || {})[k]).length;
   const alerts = pendingRechecks().map(p => {
     const t = refTarget({log: 'm2', date: p.date, key: p.key, field: 'v'}), left = Math.ceil((p.due - Date.now()) / 60000);
@@ -589,23 +691,26 @@ function viewToday(){
       <button class="btn small ${left <= 0 ? 'primary' : ''}" data-act="recheckDo" data-date="${p.date}" data-key="${p.key}">Kontrollmérés</button></div>`;
   });
   if (openDevs().length) alerts.push(`<div class="alert"><span>${openDevs().length} eltérésnél hiányzik az intézkedés</span><button class="btn small" data-act="go" data-v="m6">Pótolom</button></div>`);
-  activeHolds().filter(r => Date.now() - new Date(r.holdStart) >= 3*3600e3).forEach(r =>
-    alerts.push(`<div class="alert"><span>${esc(r.product)}: letelt a 3 óra melegen tartás</span><button class="btn small danger" data-act="holdClose" data-id="${r.id}" data-r="selejtezve">Selejtezve</button></div>`));
+  S.settings.fryers.forEach(f => { const b = activeOil(f);
+    if (b && oilMs(b) >= OIL_MAX) alerts.push(`<div class="alert"><span>${esc(f)}: a sütőzsiradék elérte a 8 üzemórát, cserélni kell</span><button class="btn small danger" data-act="oilFill" data-f="${esc(f)}">Olajcsere</button></div>`); });
   activeThaws().filter(r => r.useBy && Date.now() > new Date(r.useBy)).forEach(r =>
     alerts.push(`<div class="alert"><span>${esc(r.product)}: lejárt a felolvasztott termék (24 óra)</span><button class="btn small danger" data-act="thawEnd" data-id="${r.id}" data-r="selejtezve">Selejtezve</button></div>`));
+  const due = dueOther();
+  if (due.length) alerts.push(`<div class="alert warn"><span>Esedékes: ${esc(due.join(', '))}</span><button class="btn small" data-act="go" data-v="egyeb">Megnézem</button></div>`);
   const daysSince = S.lastExport ? Math.floor((new Date(date) - new Date(S.lastExport)) / 864e5) : null;
   if (SY.url && SY.err) alerts.push(`<div class="alert warn"><span>A szinkron nem sikerült: ${esc(SY.err)}. Az adatok a készüléken megvannak, később újrapróbálja.</span><button class="btn small" data-act="syncNow">Újra</button></div>`);
-  if (!SY.url && (daysSince == null || daysSince >= 7)) alerts.push(`<div class="alert warn"><span>${daysSince == null ? 'Még nem készült Excel mentés.' : `${daysSince} napja nem készült Excel mentés.`} Az adatok csak ezen a táblagépen vannak.</span><button class="btn small" data-act="go" data-v="export">Mentés</button></div>`);
-  return topbar('Ma', longDate(d)) + alerts.join('') +
-    `<h2>Hűtők és fagyasztó <span class="sub">M2 · naponta 2×</span></h2>
+  if (!SY.url && (daysSince == null || daysSince >= 7)) alerts.push(`<div class="alert warn"><span>${daysSince == null ? 'Még nem készült Excel mentés.' : `${daysSince} napja nem készült Excel mentés.`} Az adatok csak ezen a készüléken vannak.</span><button class="btn small" data-act="go" data-v="export">Mentés</button></div>`);
+  return topbar('Ma', longDate(d)) + alerts.join('') + truckCardHTML(date) +
+    `<h2>Hűtők és fagyasztók <span class="sub">M2 · naponta 2×</span></h2>
      <div class="grid">${S.settings.units.flatMap(u => u.slots.map(s => m2Tile(u, s, date))).join('')}</div>
+     ${dcHTML(date)}
      <h2>Sütés <span class="sub">M3 · ma ${cores} maghőmérséklet-mérés, legalább 3 kell</span></h2>
      <div class="row" style="margin-bottom:12px"><button class="btn primary" data-act="go" data-v="m3">Maghőmérséklet mérése</button>
        ${cores < 3 ? `<span class="muted">Még ${3-cores} mérés hiányzik.</span>` : '<span style="color:var(--ok);font-weight:700">A napi minimum megvan.</span>'}</div>
-     ${activeHolds().map(holdRow).join('')}
+     ${S.settings.fryers.length ? `<h2>Sütőzsiradék <span class="sub">CCP · legfeljebb 8 üzemóra</span></h2>${S.settings.fryers.map(oilCardHTML).join('')}` : ''}
      ${activeThaws().length ? `<h2>Felolvasztás <span class="sub">M9</span></h2>${activeThaws().map(thawRow).join('')}` : ''}
-     <h2>Napi takarítás <span class="sub">M4 · ${Object.keys(m4).length}/${M4_TASKS.length} kész</span></h2>
-     <div class="checks">${M4_TASKS.map(([k,l]) => {
+     <h2>Napi takarítás <span class="sub">M4 · ${tasks.filter(([k]) => m4[k]).length}/${tasks.length} kész</span></h2>
+     <div class="checks">${tasks.map(([k,l]) => {
        if (m4[k]) return checkBtn('m4', k, l, m4[k]);
        const p = lastBefore(S.m4, date, day => day.tasks?.[k]);
        return checkBtn('m4', k, l, null, '', p ? `Utoljára: ${dayLabel(p.date)} ${p.rec.t}` : '');
@@ -678,21 +783,72 @@ function viewM1(){
 function viewM3(){
   const date = ymd();
   const today = S.m3.filter(r => r.date === date).slice().reverse();
-  return topbar('Sütés és melegen tartás', 'M3 · maghőmérséklet ≥ 75 °C, melegen tartás ≥ 63 °C, legfeljebb 3 óra') +
+  return topbar('Sütés', 'M3 · maghőmérséklet sütés után ≥ 75 °C') +
   `<div class="card"><div style="font-weight:700;margin-bottom:10px">Mit sütöttél? Érintsd meg, és írd be a maghőmérsékletet.</div>
     ${(() => { const c = S.settings.prodList.filter(p => p.cook);
       return c.length ? `<div class="chips">${c.map(p => `<button class="chip hot" data-act="cook" data-id="${p.id}">${esc(p.name)}</button>`).join('')}</div>`
         : '<p class="muted">Nincs „sütjük” jelölésű termék. Az üzemeltető a Beállításokban jelölheti be.</p>'; })()}
     <p class="muted" style="margin:12px 0 0;font-size:15px">Húspogácsa: minden sütési adagnál. Virsli, kolbász, hurka: az első adagnál, majd óránként. Naponta legalább 3 mérés.</p></div>
-  <h2>Melegen tartás <span class="sub">óránként mérni</span></h2>
-  ${activeHolds().length ? activeHolds().map(holdRow).join('') : '<div class="empty-note">Most nincs melegen tartott étel.</div>'}
   <h2>Mai mérések <span class="sub">${today.length} db</span></h2>
-  ${today.length ? `<table><tr><th>Idő</th><th>Termék</th><th>Maghőm.</th><th>Melegen tartás</th><th>Lezárva</th><th>Aláírás</th><th></th></tr>
-    ${today.map(r => `<tr><td>${r.time}</td><td>${esc(r.product)}</td><td class="num ${evalT(r.core,LIMITS.cook)}">${valHTML(r,'core')} °C</td>
-      <td>${r.holdStart ? hm(new Date(r.holdStart)) + ' · ' + (r.h||[]).map((_,i) => valHTML(r,'h'+i)).join(' / ') : '–'}</td>
-      <td>${r.closedAt ? `${hm(new Date(r.closedAt))} ${r.closeReason}` : (r.holdStart ? 'folyamatban' : '–')}</td><td>${esc(r.who)}</td>
+  ${today.length ? `<table><tr><th>Idő</th><th>Termék</th><th>Maghőm.</th><th>Aláírás</th><th></th></tr>
+    ${today.map(r => `<tr><td>${r.time}</td><td>${esc(r.product)}</td><td class="num ${evalT(r.core,LIMITS.cook)}">${valHTML(r,'core')} °C</td><td>${esc(r.who)}</td>
       <td><button class="btn small" data-act="corr" data-log="m3" data-id="${r.id}" data-field="core">Javítás</button></td></tr>`).join('')}</table>`
   : '<div class="empty-note">Ma még nincs mérés.</div>'}`;
+}
+
+/* ---------- egyéb nyilvántartások ---------- */
+function viewEgyeb(){
+  const newest = arr => arr.slice().sort((a, b) => tsOf(b) - tsOf(a));
+  const cal = newest(S.cal), edu = newest(S.edu), pest = newest(S.pest);
+  const ago = r => r ? Math.floor((Date.now() - tsOf(r)) / 864e5) : null;
+  const calD = ago(cal[0]), pestD = ago(pest[0]);
+  return topbar('Egyéb nyilvántartások', 'hőmérő-kalibrálás · oktatás · rovar- és rágcsálóirtás · munkaruha') +
+  `<h2>Hőmérő-kalibrálás <span class="sub">havonta és új hőmérő használatba vételekor</span></h2>
+   <div class="card"><p style="margin-top:0">${calD == null ? '<b class="bad">Még nem volt kalibrálás.</b>'
+      : `Utolsó: ${fmtDate(cal[0].date)} (${calD} napja)${calD > 31 ? ' · <b class="bad">esedékes</b>' : ''}`}</p>
+     <p class="muted">Jeges víz: 0 °C ±1 °C · forrásban lévő víz: kb. 100 °C ±1 °C. Ha kívül esik, a hőmérőt cserélni kell.</p>
+     <button class="btn primary" data-act="calStart">Kalibrálás rögzítése</button>
+     ${cal.length ? `<table style="margin-top:14px"><tr><th>Dátum</th><th>Hőmérő</th><th>Jeges víz</th><th>Forrásban</th><th>Megfelelő</th><th>Aláírás</th></tr>
+       ${cal.slice(0, 12).map(r => `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.thermo)}</td><td class="num">${fmt(r.ice)} °C</td><td class="num">${fmt(r.boil)} °C</td>
+         <td class="${r.ok ? 'ok' : 'bad'}">${r.ok ? 'Igen' : 'Nem'}</td><td>${esc(r.who)}</td></tr>`).join('')}</table>` : ''}</div>
+  <h2>Oktatási jegyzőkönyv</h2>
+   <div class="card"><button class="btn primary" data-act="eduNew">Oktatás rögzítése</button>
+     ${edu.length ? `<table style="margin-top:14px"><tr><th>Dátum</th><th>Téma</th><th>Résztvevők</th><th>Oktató</th><th>Időtartam</th></tr>
+       ${edu.map(r => `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.topic)}</td><td>${esc(r.people.join(', '))}</td><td>${esc(r.trainer)}</td><td>${esc(r.duration)}</td></tr>`).join('')}</table>`
+     : '<div class="empty-note">Még nincs rögzített oktatás.</div>'}</div>
+  <h2>Rovar- és rágcsálóirtás <span class="sub">félévente vagy gyanú esetén</span></h2>
+   <div class="card"><p style="margin-top:0">${pestD == null ? '<b class="bad">Még nincs rögzítve.</b>'
+      : `Utolsó: ${fmtDate(pest[0].date)} (${pestD} napja)${pestD > 182 ? ' · <b class="bad">esedékes</b>' : ''}`}</p>
+     <button class="btn primary" data-act="pestNew">Irtás rögzítése</button>
+     ${pest.length ? `<table style="margin-top:14px"><tr><th>Dátum</th><th>Végezte</th><th>Vegyszerek</th><th>Megjegyzés</th></tr>
+       ${pest.map(r => `<tr><td>${fmtDate(r.date)}</td><td>${esc(r.by)}</td><td>${esc(r.chems)}</td><td>${esc(r.note)}</td></tr>`).join('')}</table>` : ''}</div>
+  <h2>Munkaruha kezelése <span class="sub">minden dolgozó egyszer elfogadja</span></h2>
+   <div class="card"><ul class="rules">
+     <li>A munkaruhát minden lépésben (szállítás, tárolás, mosás) elkülönítve kell kezelni, védve a szennyeződéstől.</li>
+     <li>Tisztítás fertőtlenítő eljárással: magas hőfokú mosás (pl. 90 °C), fertőtlenítőszeres áztatás a használati utasítás szerint, vagy alapos átvasalás.</li>
+     <li>A tiszta munkaruhát más célra nem használt, lezárt zacskóban kell a munkahelyre vinni, és használatig így tárolni.</li></ul>
+     <table><tr><th>Név</th><th>Elfogadta</th></tr>
+       ${S.settings.workers.map(w => `<tr><td>${esc(w)}</td><td class="${S.cloth[w] ? 'ok' : 'bad'}">${S.cloth[w] ? fmtDate(S.cloth[w].date) : 'még nem'}</td></tr>`).join('')}</table>
+     ${S.who && !S.cloth[S.who] ? `<button class="btn primary" data-act="clothAccept" style="margin-top:14px">Elolvastam, elfogadom (${esc(S.who)})</button>` : ''}</div>`;
+}
+function eduView(){
+  const x = drafts.edu;
+  return `<div class="sheet wide"><h3>Oktatás rögzítése</h3>
+    <div class="f" style="margin-bottom:6px"><span class="muted" style="font-size:15px;font-weight:700">Téma</span></div>
+    <div class="chips" style="margin-bottom:8px">${EDU_TOPICS.map(t => `<button class="chip" data-act="eduTopic" data-v="${esc(t)}" aria-pressed="${x.topic === t}">${esc(t)}</button>`).join('')}</div>
+    <label class="f"><input type="text" data-bind="edu.topic" value="${esc(x.topic)}" aria-label="Téma"></label>
+    <div class="f" style="margin-bottom:6px"><span class="muted" style="font-size:15px;font-weight:700">Résztvevők</span></div>
+    <div class="chips" style="margin-bottom:14px">${S.settings.workers.map(w => `<button class="chip" data-act="eduPerson" data-v="${esc(w)}" aria-pressed="${x.people.includes(w)}">${esc(w)}</button>`).join('')}</div>
+    <div class="cols"><label class="f"><span>Oktató</span><input type="text" data-bind="edu.trainer" value="${esc(x.trainer)}"></label>
+      <label class="f"><span>Időtartam</span><input type="text" data-bind="edu.duration" value="${esc(x.duration)}" placeholder="pl. 1 óra"></label></div>
+    <div class="foot"><button class="btn" data-act="close">Mégse</button><button class="btn primary" data-act="eduSave">Mentés</button></div></div>`;
+}
+function calSave(){
+  const x = drafts.cal, ok = evalT(x.ice, CAL_ICE) === 'ok' && evalT(x.boil, CAL_BOIL) === 'ok', now = new Date();
+  const rec = {id: uid(), date: ymd(now), time: hm(now), ts: now.getTime(), thermo: x.thermo.trim(), ice: x.ice, boil: x.boil, ok, who: S.who};
+  S.cal.push(rec); save();
+  if (!ok) raiseDev({issue: `Hőmérő-kalibrálás: ${rec.thermo} – jeges víz ${fmt(x.ice)} °C, forrásban lévő víz ${fmt(x.boil)} °C (megengedett ±1 °C)`, kind: 'cal', source: `cal:${rec.id}`});
+  else toast('Kalibrálás rögzítve: a hőmérő megfelelő');
 }
 
 /* ---------- M9 felolvasztás ---------- */
@@ -714,11 +870,11 @@ function viewM9(){
 
 /* ---------- heti ---------- */
 function dayStats(date){
-  const total = S.settings.units.reduce((n,u) => n + u.slots.length, 0);
+  const total = S.settings.units.filter(u => unitActive(u, date)).reduce((n,u) => n + u.slots.length, 0);
   return {
     m2: `${Object.keys(S.m2[date] || {}).length}/${total}`,
     m3: S.m3.filter(r => r.date === date).length,
-    m4: `${Object.keys((S.m4[date] || {}).tasks || {}).length}/${M4_TASKS.length}`,
+    m4: `${Object.keys((S.m4[date] || {}).tasks || {}).length}/${M4_TASKS.filter(t => taskActive(t, date)).length}`,
     dev: S.m6.filter(x => x.date === date).length,
   };
 }
@@ -770,7 +926,7 @@ function viewM6(){
 function viewExport(){
   return topbar('Excel és mentés') +
   `<div class="card"><h3 style="margin:0 0 12px">Havi Excel napló</h3>
-    <p class="muted" style="margin-top:0">Egy fájlban, külön lapon minden napló (M1, M2, M3, M4, M4B, M6, M9 és a heti ellenőrzés). Ellenőrzéskor ezt lehet bemutatni vagy kinyomtatni. Legalább 2 évig meg kell őrizni.</p>
+    <p class="muted" style="margin-top:0">Egy fájlban, külön lapon minden napló és nyilvántartás. Ellenőrzéskor ezt lehet bemutatni vagy kinyomtatni. Legalább 2 évig meg kell őrizni.</p>
     <div class="row"><input type="month" id="expMonth" value="${ymd().slice(0,7)}" style="max-width:240px">
       <button class="btn primary" data-act="export">Excel letöltése</button></div>
     <p class="muted" style="margin-bottom:0">Utolsó Excel mentés: ${S.lastExport ? fmtDate(S.lastExport) : 'még nem volt'}. Az első letöltéshez internet kell.</p></div>
@@ -810,7 +966,8 @@ function viewSettings(){
   const st = S.settings;
   return topbar('Beállítások') + syncCardHTML() +
   `<h2>Alapadatok</h2><div class="card"><label class="f"><span>Vállalkozás neve (az Excel fejlécébe kerül)</span><input type="text" data-set="business" value="${esc(st.business)}"></label>
-    <label class="f"><span>Dolgozók (soronként egy név)</span><textarea data-set="workers">${esc(st.workers.join('\n'))}</textarea></label></div>
+    <label class="f"><span>Dolgozók (soronként egy név)</span><textarea data-set="workers">${esc(st.workers.join('\n'))}</textarea></label>
+    <label class="f"><span>Fritőzök (soronként egy; ha üres, nincs sütőzsiradék-napló)</span><textarea data-set="fryers">${esc(st.fryers.join('\n'))}</textarea></label></div>
   <h2>Beszállítók <span class="sub">M7 · csak regisztrált élelmiszer-vállalkozótól</span></h2>
   <div class="card">${st.supList.length ? st.supList.slice().sort((a, b) => a.name.localeCompare(b.name, 'hu')).map(s => {
       const n = st.prodList.filter(p => p.suppliers.includes(s.id)).length;
@@ -827,19 +984,20 @@ function viewSettings(){
     <button class="btn small" data-act="prodAdd" style="margin-top:12px">Új termék</button></div>
   <h2>Hűtők és fagyasztók</h2>
   <div class="card">
-   <div class="ugrid uhead"><span>Megnevezés</span><span>Hűtő / fagyasztó</span><span>Mérési időpontok</span><span></span></div>
+   <div class="ugrid uhead"><span>Megnevezés</span><span>Hűtő / fagyasztó</span><span>Mérési időpontok</span><span>Hely</span><span></span></div>
    ${unitDraft ? unitDraft.map((u,i) => `<div class="ugrid">
      <input type="text" data-ud="${i}" data-f="name" value="${esc(u.name)}" aria-label="Megnevezés">
      <select data-ud="${i}" data-f="kind" aria-label="Hűtő vagy fagyasztó"><option value="cold" ${u.kind==='cold'?'selected':''}>Hűtő (0–5 °C)</option><option value="frozen" ${u.kind==='frozen'?'selected':''}>Fagyasztó (≤ −18 °C)</option></select>
      <select data-ud="${i}" data-f="slots" aria-label="Mérési időpontok"><option value="reggel,este" ${u.slots[0]==='reggel'?'selected':''}>reggel + este</option><option value="nyitáskor,napközben" ${u.slots[0]==='nyitáskor'?'selected':''}>nyitáskor + napközben</option></select>
+     <select data-ud="${i}" data-f="loc" aria-label="Hely"><option value="base" ${u.loc!=='truck'?'selected':''}>Bázistelephely</option><option value="truck" ${u.loc==='truck'?'selected':''}>Büfékocsi</option></select>
      <button class="btn small" data-act="udDel" data-i="${i}" aria-label="${esc(u.name)} törlése">Törlés</button></div>`).join('')
-   : st.units.map(u => `<div class="ugrid uro"><span><b>${esc(u.name)}</b></span><span>${u.kind==='frozen' ? 'Fagyasztó (≤ −18 °C)' : 'Hűtő (0–5 °C)'}</span><span>${u.slots.join(' + ')}</span><span></span></div>`).join('')}
+   : st.units.map(u => `<div class="ugrid uro"><span><b>${esc(u.name)}</b></span><span>${u.kind==='frozen' ? 'Fagyasztó (≤ −18 °C)' : 'Hűtő (0–5 °C)'}</span><span>${u.slots.join(' + ')}</span><span>${LOC[u.loc] || ''}</span><span></span></div>`).join('')}
    <div class="row" style="margin-top:14px">${unitDraft
      ? `<button class="btn small" data-act="udAdd">Új hűtő hozzáadása</button><span style="flex:1"></span><button class="btn" data-act="udCancel">Mégse</button><button class="btn primary" data-act="udSave">Mentés</button>`
      : `<button class="btn" data-act="udEdit">Szerkesztés</button>`}</div></div>`;
 }
 
-const VIEWS = {today: viewToday, m1: viewM1, m3: viewM3, m9: viewM9, week: viewWeek, m6: viewM6, export: viewExport, settings: viewSettings, admin: viewAdmin};
+const VIEWS = {today: viewToday, m1: viewM1, m3: viewM3, m9: viewM9, week: viewWeek, m6: viewM6, export: viewExport, settings: viewSettings, admin: viewAdmin, egyeb: viewEgyeb};
 
 /* ---------- modálok ---------- */
 function renderModal(){
@@ -1075,6 +1233,16 @@ function checkDue(){
     beep(); toast(`Kontrollmérés esedékes: ${refTarget({log:'m2', date:p.date, key:p.key, field:'v'}).label}`);
     if (!modal) render();
   });
+  S.oil.filter(b => !b.closedAt).forEach(b => {
+    const ms = oilMs(b);
+    if (ms >= OIL_WARN && !alerted.has('ow' + b.id)) { alerted.add('ow' + b.id); if (ms < OIL_MAX) { toast(`${b.fryer}: 30 percen belül eléri a 8 üzemórát`); try { navigator.vibrate?.(300); } catch {} } }
+    if (ms >= OIL_MAX) {
+      if (!alerted.has('om' + b.id)) { alerted.add('om' + b.id); try { navigator.vibrate?.([400, 200, 400, 200, 400]); } catch {} beep();
+        toast(`${b.fryer}: elérte a 8 üzemórát, cserélni kell!`, true); if (!modal) render(); }
+      if (!b.devRaised && !modal) { b.devRaised = true;
+        raiseDev({issue: `${b.fryer}: a sütőzsiradék elérte a 8 üzemórát (CCP), cserélni kell`, kind: 'oil', source: `oil:${b.id}`}); }
+    }
+  });
 }
 
 function openDev(id, isNew){
@@ -1298,31 +1466,135 @@ const A = {
   cook: d => {
     const product = findProd(d.id).name;
     openPad({title: `${product}: maghőmérséklet sütés után`, spec: LIMITS.cook, onDone: v => {
-      const now = new Date(), rec = {id: uid(), date: ymd(now), time: hm(now), ts: now.getTime(), product, core: v, holdStart: null, h: [], hts: [], closedAt: null, closeReason: '', who: S.who};
+      const now = new Date(), rec = {id: uid(), date: ymd(now), time: hm(now), ts: now.getTime(), product, core: v, who: S.who};
       S.m3.push(rec); save();
       if (evalT(v, LIMITS.cook) === 'bad') return raiseDev({issue: `${product}: maghőmérséklet ${fmt(v)} °C, a határérték ≥ 75 °C`, product, kind: 'cook', source: `m3:${rec.id}`, ref: {log: 'm3', id: rec.id, field: 'core'}});
-      modal = () => `<div class="sheet"><h3>${esc(product)}: ${fmt(v)} °C rendben</h3><p class="lim">Melegen tartás következik, vagy azonnal kiadod?</p>
-        <div class="foot"><button class="btn" data-act="close">Azonnal kiadva</button><button class="btn primary" data-act="holdStart" data-id="${rec.id}">Melegen tartás indul</button></div></div>`;
+      toast(`${product}: ${fmt(v)} °C rögzítve`);
     }});
   },
-  holdStart: d => { const r = S.m3.find(x => x.id === d.id); r.holdStart = new Date().toISOString(); save(); closeModal(); toast('Melegen tartás elindítva. Óránként mérj!'); },
-  holdMeasure: d => {
-    const r = S.m3.find(x => x.id === d.id), n = r.h.length;
-    openPad({title: `${r.product}: melegen tartás, ${n+1}. óra`, spec: LIMITS.hold, onDone: v => {
-      r.h.push(v); (r.hts ||= [])[n] = Date.now(); save();
-      if (evalT(v, LIMITS.hold) === 'bad') raiseDev({issue: `${r.product}: melegen tartás ${n+1}. óra, ${fmt(v)} °C, a határérték ≥ 63 °C`, product: r.product, kind: 'hold', source: `m3:${r.id}`, ref: {log: 'm3', id: r.id, field: 'h' + n}});
-      else toast(`${fmt(v)} °C rögzítve`);
-    }});
-  },
-  holdClose: d => {
+  // büfékocsi
+  truckOn: () => {
     if (needWho()) return;
-    const r = S.m3.find(x => x.id === d.id); r.closedAt = new Date().toISOString(); r.closeReason = d.r; save();
-    if (d.r === 'selejtezve') {
-      const over = Date.now() - new Date(r.holdStart) >= 3*3600e3;
-      return raiseDev({issue: `${r.product}: melegen tartott étel selejtezve${over ? ' (letelt a 3 óra)' : ''}`, product: r.product, kind: 'hold', source: `m3:${r.id}`});
-    }
-    render(); toast(d.r === 'selejtezve' ? 'Selejtezés rögzítve' : 'Lezárva');
+    const t = S.truck[ymd()]; drafts.truck = {place: t?.place || ''};
+    const places = [...new Set(Object.values(S.truck).map(x => x.place).filter(Boolean))].slice(-6);
+    modal = () => `<div class="sheet"><h3>Büfékocsi ma használatban</h3><p class="lim">Hol vagytok ma? Helyszín vagy rendezvény neve.</p>
+      <label class="f"><input type="text" data-bind="truck.place" value="${esc(drafts.truck.place)}" aria-label="Helyszín"></label>
+      ${places.length ? `<div class="chips" style="margin-bottom:12px">${places.map(p => `<button class="chip" data-act="truckPlace" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
+      <div class="foot"><button class="btn" data-act="close">Mégse</button><button class="btn primary" data-act="truckSave">Használatba veszem</button></div></div>`;
+    render();
   },
+  truckPlace: d => { drafts.truck.place = d.v; renderModal(); },
+  truckSave: () => {
+    const date = ymd(), old = S.truck[date];
+    S.truck[date] = {used: true, place: drafts.truck.place.trim(), t: old?.used ? old.t : hm(), who: S.who, ts: Date.now()};
+    save(); closeModal(); toast('Büfékocsi: használatban');
+  },
+  truckOff: () => askConfirm('Mégsem használjátok ma a büfékocsit?', 'A büfékocsi hűtői és takarítása „nem használt” jelölést kap. A már rögzített mérések megmaradnak.', 'Nem használjuk', () => {
+    const date = ymd(); S.truck[date] = {...(S.truck[date] || {}), used: false, who: S.who, ts: Date.now()}; save();
+  }),
+
+  // sütőzsiradék
+  oilFill: d => {
+    if (needWho()) return;
+    drafts.oil = {fryer: d.f, liters: ''}; const cur = activeOil(d.f);
+    modal = () => `<div class="sheet"><h3>${esc(d.f)}: ${cur ? 'olajcsere' : 'olaj betöltése'}</h3>
+      <p class="lim">${cur ? `A jelenlegi olaj ${dur(oilMs(cur))} üzemóránál lezárul, az új olaj 0 óráról indul.` : 'Új olaj betöltése.'}</p>
+      <label class="f"><span>Betöltött mennyiség (liter)</span><input type="text" inputmode="decimal" data-bind="oil.liters"></label>
+      <div class="foot"><button class="btn" data-act="close">Mégse</button><button class="btn primary" data-act="oilFillSave">Rögzítés</button></div></div>`;
+    render();
+  },
+  oilFillSave: () => {
+    const x = drafts.oil, l = x.liters.trim(); if (!l) return toast('Add meg a mennyiséget.', true);
+    const now = new Date().toISOString(), cur = activeOil(x.fryer);
+    if (cur) { cur.runs.forEach(r => { r.e ||= now; }); cur.closedAt = now; }
+    S.oil.push({id: uid(), fryer: x.fryer, filledAt: now, date: ymd(), liters: l, runs: [], discards: [], closedAt: null, who: S.who, ts: Date.now()});
+    save(); closeModal(); toast('Olaj rögzítve');
+  },
+  oilStart: d => {
+    if (needWho()) return;
+    const b = activeOil(d.f); if (!b) return;
+    if (oilMs(b) >= OIL_MAX) return toast('Az olaj elérte a 8 üzemórát, előbb cserélni kell.', true);
+    b.runs.push({s: new Date().toISOString(), who: S.who}); save(); render();
+  },
+  oilStop: d => { const r = activeOil(d.f)?.runs.find(x => !x.e); if (r) { r.e = new Date().toISOString(); save(); render(); } },
+  oilDisc: d => {
+    if (needWho()) return;
+    drafts.oil = {fryer: d.f, liters: ''};
+    modal = () => `<div class="sheet"><h3>${esc(d.f)}: nap végi selejt</h3><p class="lim">Mennyi olaj kerül ma selejtezésre?</p>
+      <label class="f"><span>Mennyiség (liter)</span><input type="text" inputmode="decimal" data-bind="oil.liters"></label>
+      <div class="foot"><button class="btn" data-act="close">Mégse</button><button class="btn primary" data-act="oilDiscSave">Rögzítés</button></div></div>`;
+    render();
+  },
+  oilDiscSave: () => {
+    const x = drafts.oil, b = activeOil(x.fryer), l = x.liters.trim();
+    if (!b || !l) return toast('Add meg a mennyiséget.', true);
+    b.discards.push({date: ymd(), liters: l, t: hm(), who: S.who}); save(); closeModal(); toast('Selejt rögzítve');
+  },
+
+  // napi ellenőrző lap
+  dcTap: d => {
+    if (needWho()) return;
+    const date = ymd(), day = (S.dc[date] ||= {}), cur = day[d.k], item = DC_ITEMS.find(i => i.k === d.k);
+    if (cur && !canFixEntry(cur.who, cur.ts)) return denyFix();
+    const order = item.loc === 'opt' ? [undefined, 'na', 'ok', 'bad'] : [undefined, 'ok', 'bad'];
+    const next = order[(order.indexOf(cur?.s) + 1) % order.length];
+    if (!next) delete day[d.k]; else day[d.k] = {s: next, t: hm(), who: S.who, ts: Date.now()};
+    save();
+    if (next === 'bad') raiseDev({issue: `Napi ellenőrzés: ${item.g} – ${item.l}: nem megfelelő`, kind: 'dc', source: `dc:${date}:${d.k}`});
+    else render();
+  },
+  dcAllOk: () => {
+    if (needWho()) return;
+    const date = ymd(), day = (S.dc[date] ||= {}), t = hm(), ts = Date.now();
+    DC_ITEMS.filter(i => (i.loc !== 'truck' || truckUsed(date)) && !day[i.k])
+      .forEach(i => { day[i.k] = {s: i.loc === 'opt' ? 'na' : 'ok', t, who: S.who, ts}; });
+    save(); render(); toast('Napi ellenőrzés rögzítve');
+  },
+  dcToggle: () => { dcOpen = !dcOpen; render(); },
+
+  // egyéb nyilvántartások
+  calStart: () => {
+    if (needWho()) return;
+    const prev = S.cal.slice(-1)[0]; drafts.cal = {thermo: prev?.thermo || 'Beszúrós hőmérő', ice: null, boil: null};
+    modal = () => `<div class="sheet"><h3>Hőmérő-kalibrálás</h3><p class="lim">Előbb jeges vízben, utána forrásban lévő vízben mérd meg.</p>
+      <label class="f"><span>Hőmérő azonosítója</span><input type="text" data-bind="cal.thermo" value="${esc(drafts.cal.thermo)}"></label>
+      <div class="foot"><button class="btn" data-act="close">Mégse</button><button class="btn primary" data-act="calIce">Tovább: jeges víz</button></div></div>`;
+    render();
+  },
+  calIce: () => {
+    const x = drafts.cal; if (!x.thermo.trim()) return toast('Add meg a hőmérő azonosítóját.', true);
+    modal = null;
+    openPad({title: `${x.thermo}: jeges víz (0 °C)`, spec: CAL_ICE, onDone: v => {
+      x.ice = v;
+      openPad({title: `${x.thermo}: forrásban lévő víz (kb. 100 °C)`, spec: CAL_BOIL, onDone: w => { x.boil = w; calSave(); }});
+    }});
+  },
+  eduNew: () => { if (needWho()) return; drafts.edu = {topic: '', people: [], trainer: S.who, duration: ''}; modal = eduView; render(); },
+  eduTopic: d => { drafts.edu.topic = d.v; renderModal(); },
+  eduPerson: d => { const p = drafts.edu.people, i = p.indexOf(d.v); i < 0 ? p.push(d.v) : p.splice(i, 1); renderModal(); },
+  eduSave: () => {
+    const x = drafts.edu; if (!x.topic.trim() || !x.people.length) return toast('Add meg a témát és a résztvevőket.', true);
+    const now = new Date();
+    S.edu.push({id: uid(), date: ymd(now), ts: now.getTime(), topic: x.topic.trim(), people: x.people, trainer: x.trainer.trim(), duration: x.duration.trim(), who: S.who});
+    save(); closeModal(); toast('Oktatás rögzítve');
+  },
+  pestNew: () => {
+    if (needWho()) return;
+    drafts.pest = {date: ymd(), by: '', chems: '', note: ''};
+    modal = () => { const x = drafts.pest; return `<div class="sheet wide"><h3>Rovar- és rágcsálóirtás</h3>
+      <div class="cols"><label class="f"><span>Dátum</span><input type="date" data-bind="pest.date" value="${esc(x.date)}"></label>
+        <label class="f"><span>Végezte (cég, gázmester)</span><input type="text" data-bind="pest.by" value="${esc(x.by)}"></label></div>
+      <label class="f"><span>Használt vegyszerek</span><input type="text" data-bind="pest.chems" value="${esc(x.chems)}"></label>
+      <label class="f"><span>Ellenőrzés, megjegyzés</span><input type="text" data-bind="pest.note" value="${esc(x.note)}"></label>
+      <div class="foot"><button class="btn" data-act="close">Mégse</button><button class="btn primary" data-act="pestSave">Mentés</button></div></div>`; };
+    render();
+  },
+  pestSave: () => {
+    const x = drafts.pest; if (!x.date || !x.by.trim()) return toast('Add meg a dátumot, és hogy ki végezte.', true);
+    S.pest.push({id: uid(), date: x.date, ts: Date.parse(x.date + 'T12:00') || Date.now(), by: x.by.trim(), chems: x.chems.trim(), note: x.note.trim(), who: S.who});
+    save(); closeModal(); toast('Rovarirtás rögzítve');
+  },
+  clothAccept: () => { if (needWho()) return; S.cloth[S.who] = {date: ymd(), ts: Date.now()}; save(); render(); toast('Elfogadva'); },
 
   thawStart: () => {
     if (needWho()) return;
@@ -1371,7 +1643,7 @@ const A = {
   restore: () => isOp() && $('#importFile').click(),
 
   udEdit: () => { unitDraft = S.settings.units.map(u => ({...u, slots: [...u.slots]})); render(); },
-  udAdd: () => { unitDraft.push({id: uid(), name: `Hűtő ${unitDraft.length + 1}`, kind: 'cold', slots: ['reggel','este']}); render(); },
+  udAdd: () => { unitDraft.push({id: uid(), name: `Hűtő ${unitDraft.length + 1}`, kind: 'cold', slots: ['reggel','este'], loc: 'base'}); render(); },
   udDel: d => { unitDraft.splice(+d.i, 1); render(); },
   udCancel: () => { unitDraft = null; render(); },
   udSave: () => {
@@ -1498,35 +1770,32 @@ async function exportXlsx(month){
       return {cells: [`${fmtDate(r.date)} ${r.time}`, r.supplier, r.product, qtyText(r), r.doc, fmtDate(r.bestBefore), r.type === 'dry' ? 'száraz' : xv(r, 'temp'), r.packOk ? 'I' : 'N', r.accepted ? 'I' : 'N', r.note, r.who], bad};
     }));
 
-  // M2 – napi sorok, mint a papír napló
+  // M2 – napi sorok, mint a papír napló; a büfékocsi hűtői csak használat esetén
   const units = S.settings.units, slotCols = units.flatMap(u => u.slots.map(s => ({u, s})));
   const days = new Date(y, mo, 0).getDate();
-  sheet('M2 Hőmérséklet', 'M2 – Hűtési és fagyasztási hőmérséklet-napló', 'Határérték: hűtő 0–5 °C, fagyasztó ≤ −18 °C. Eltérés esetén: intézkedés + M6.',
-    [{h:'Nap',w:6}, ...slotCols.map(({u, s}) => ({h: `${u.name}\n${s}`, w: 11, t: 1})), {h:'Intézkedés',w:30}, {h:'Aláírás',w:16}],
+  sheet('M2 Hőmérséklet', 'M2 – Hűtési és fagyasztási hőmérséklet-napló', 'Határérték: hűtő 0–5 °C, fagyasztó ≤ −18 °C. Eltérés esetén: intézkedés + M6. A büfékocsi hűtőit csak használat esetén kell mérni.',
+    [{h:'Nap',w:6}, {h:'Büfékocsi',w:16}, ...slotCols.map(({u, s}) => ({h: `${u.name}\n${s}`, w: 11, t: 1})), {h:'Intézkedés',w:30}, {h:'Aláírás',w:16}],
     [...Array(days)].map((_, i) => {
-      const date = `${month}-${pad2(i+1)}`, rec = S.m2[date] || {}, bad = [];
-      const vals = slotCols.map(({u, s}, j) => { const r = rec[`${u.id}_${s}`]; if (r && evalT(r.v, LIMITS[u.kind]) === 'bad') bad.push(j+1); return r ? xm2(r) : ''; });
+      const date = `${month}-${pad2(i+1)}`, rec = S.m2[date] || {}, bad = [], tr = S.truck[date];
+      const vals = slotCols.map(({u, s}, j) => { const r = rec[`${u.id}_${s}`]; if (r && evalT(r.v, LIMITS[u.kind]) === 'bad') bad.push(j+2);
+        return r ? xm2(r) : (u.loc === 'truck' && !tr?.used ? 'nem használt' : ''); });
       const who = [...new Set(Object.values(rec).map(r => r.who))].join(', ');
-      return {cells: [i+1, ...vals, devFor(`m2:${date}`), who], bad};
+      return {cells: [i+1, tr?.used ? (tr.place || 'használatban') : 'nem használt', ...vals, devFor(`m2:${date}`), who], bad};
     }));
 
-  // M3
-  sheet('M3 Hőkezelés', 'M3 – Hőkezelési és melegentartási napló', 'Határértékek: maghőmérséklet sütés után ≥ 75 °C; melegen tartás ≥ 63 °C, legfeljebb 3 óra. Eltérés esetén: intézkedés + M6.',
-    [{h:'Dátum',w:12},{h:'Idő',w:7},{h:'Termék',w:22},{h:'Maghőm. sütés után (°C)',w:11,t:1},{h:'Melegen tartás kezdete',w:11},{h:'1. óra (°C)',w:9,t:1},{h:'2. óra (°C)',w:9,t:1},{h:'3. óra (°C)',w:9,t:1},{h:'Selejtezve (idő)',w:11},{h:'Intézkedés',w:30},{h:'Aláírás',w:14}],
-    S.m3.filter(r => inM(r.date)).map(r => {
-      const bad = []; if (evalT(r.core, LIMITS.cook) === 'bad') bad.push(3);
-      const h = [0,1,2].map(i => { const v = r.h?.[i]; if (v != null && evalT(v, LIMITS.hold) === 'bad') bad.push(5+i); return v == null ? '' : xv(r, 'h'+i); });
-      const act = [devFor(`m3:${r.id}`), r.closeReason === 'elfogyott' ? `Elfogyott ${hm(new Date(r.closedAt))}` : ''].filter(Boolean).join('; ');
-      return {cells: [fmtDate(r.date), r.time, r.product, xv(r, 'core'), r.holdStart ? hm(new Date(r.holdStart)) : '', ...h,
-        r.closeReason === 'selejtezve' ? hm(new Date(r.closedAt)) : '', act, r.who], bad};
-    }));
+  // M3 – hőkezelés (melegen tartás nincs)
+  sheet('M3 Hőkezelés', 'M3 – Hőkezelési napló', 'Határérték: maghőmérséklet sütés után ≥ 75 °C. Eltérés esetén: intézkedés + M6.',
+    [{h:'Dátum',w:12},{h:'Idő',w:7},{h:'Termék',w:24},{h:'Maghőm. sütés után (°C)',w:12,t:1},{h:'Intézkedés',w:36},{h:'Aláírás',w:14}],
+    S.m3.filter(r => inM(r.date)).map(r => ({cells: [fmtDate(r.date), r.time, r.product, xv(r, 'core'), devFor(`m3:${r.id}`), r.who],
+      bad: evalT(r.core, LIMITS.cook) === 'bad' ? [3] : []})));
 
   // M4
-  sheet('M4 Napi takarítás', 'M4 – Napi takarítási napló', 'Jelölés: ✓ = elvégezve (időpont). A heti és havi feladatok az M4B lapon.',
+  sheet('M4 Napi takarítás', 'M4 – Napi takarítási napló', 'Jelölés: ✓ = elvégezve (időpont). A büfékocsi feladatai csak használat esetén. A heti és havi feladatok az M4B lapon.',
     [{h:'Nap',w:6}, ...M4_TASKS.map(([, l]) => ({h: l, w: 13})), {h:'Aláírás',w:18}],
     [...Array(days)].map((_, i) => {
-      const t = (S.m4[`${month}-${pad2(i+1)}`] || {}).tasks || {};
-      return {cells: [i+1, ...M4_TASKS.map(([k]) => t[k] ? `✓ ${t[k].t}` : ''), [...new Set(Object.values(t).map(x => x.who))].join(', ')]};
+      const date = `${month}-${pad2(i+1)}`, t = (S.m4[date] || {}).tasks || {};
+      return {cells: [i+1, ...M4_TASKS.map(task => t[task[0]] ? `✓ ${t[task[0]].t}` : (taskActive(task, date) ? '' : 'nem használt')),
+        [...new Set(Object.values(t).map(x => x.who))].join(', ')]};
     }));
 
   // M4B – a hónapot érintő hetek + havi feladatok
@@ -1559,6 +1828,57 @@ async function exportXlsx(month){
     [{h:'Hét',w:12},{h:'Ellenőrzés dátuma',w:16},{h:'Naplók átnézve',w:12},{h:'Helyesbítők értékelve',w:14},{h:'Megjegyzés',w:36},{h:'HACCP felelős',w:18}],
     weeks.map(wk => { const r = S.review[wk];
       return r ? {cells: [wk, fmtDate(r.date), r.logs ? 'Igen' : 'Nem', r.devs ? 'Igen' : 'Nem', r.note, r.who]} : {cells: [wk, '', '', '', 'Nincs aláírva', ''], bad: [4]}; }));
+
+  // napi ellenőrző lap – mint a papír: sorok a követelmények, oszlopok a napok
+  const dcRows = DC_ITEMS.map(it => {
+    const bad = [];
+    const cells = [...Array(days)].map((_, i) => {
+      const date = `${month}-${pad2(i+1)}`, r = (S.dc[date] || {})[it.k];
+      if (r?.s === 'bad') bad.push(i + 2);
+      return r ? ({ok: '✓', bad: '–', na: 'n.a.'})[r.s] : (it.loc === 'truck' && S.dc[date] && !truckUsed(date) ? 'n.h.' : '');
+    });
+    return {cells: [it.g, it.l, ...cells], bad};
+  });
+  dcRows.push({cells: ['Aláírás', 'Az ellenőrzést végezte', ...[...Array(days)].map((_, i) =>
+    [...new Set(Object.values(S.dc[`${month}-${pad2(i+1)}`] || {}).map(r => r.who))].join(', '))]});
+  S.m6.filter(x => x.source?.startsWith('dc:') && inM(x.date))
+    .forEach(x => dcRows.push({cells: ['Nem megfelelőség', `${fmtDate(x.date)}: ${x.issue} → ${x.immediate || 'intézkedés hiányzik'}`]}));
+  sheet('Napi ellenőrző lap', 'Napi ellenőrző lap', 'Jelölés: ✓ megfelelő, – hiányosság (a részletek lent és az M6 lapon), n.a. nem volt (karbantartás), n.h. a büfékocsi nem volt használatban.',
+    [{h:'Terület',w:18},{h:'Követelmény',w:36}, ...[...Array(days)].map((_, i) => ({h: String(i+1), w: 4.5}))], dcRows);
+
+  // sütőzsiradék (CCP): olajonként és naponként
+  const oilRows = [];
+  S.oil.forEach(b => {
+    const byDay = {};
+    b.runs.forEach(r => { const d = ymd(new Date(r.s)); byDay[d] = (byDay[d] || 0) + ((r.e ? Date.parse(r.e) : Date.now()) - Date.parse(r.s)); });
+    (b.discards || []).forEach(x => { byDay[x.date] ??= 0; });
+    byDay[b.date] ??= 0;
+    let cum = 0;
+    Object.keys(byDay).sort().forEach(d => {
+      cum += byDay[d]; if (!inM(d)) return;
+      const disc = (b.discards || []).filter(x => x.date === d).map(x => x.liters).join(' + ');
+      const closed = b.closedAt && ymd(new Date(b.closedAt)) === d;
+      oilRows.push({cells: [b.fryer, fmtDT(b.filledAt), b.liters, fmtDate(d), dur(byDay[d]), dur(cum), disc, closed ? 'olajcsere' : '', devFor(`oil:${b.id}`), b.who],
+        bad: cum >= OIL_MAX ? [5] : []});
+    });
+  });
+  sheet('Sütőzsiradék', 'Sütőzsiradék ellenőrzési napló (CCP)', 'Határérték: legfeljebb 8 sütési üzemóra, utána a zsiradékot cserélni kell.',
+    [{h:'Fritőz',w:14},{h:'Betöltés',w:16},{h:'Betöltött mennyiség (l)',w:11},{h:'Nap',w:12},{h:'Sütési üzemóra aznap',w:11},{h:'Összes üzemóra',w:11},
+     {h:'Nap végén selejt (l)',w:11},{h:'Megjegyzés',w:11},{h:'Intézkedés',w:24},{h:'Aláírás',w:14}], oilRows);
+
+  // ritkább nyilvántartások (minden bejegyzés)
+  sheet('Hőmérő-kalibrálás', 'Hőmérő-kalibrálási napló', 'Havonta és új hőmérő használatba vételekor. Jeges víz 0 °C ±1 °C; forrásban lévő víz kb. 100 °C ±1 °C; ha kívül esik: csere. (Minden bejegyzés.)',
+    [{h:'Dátum',w:16},{h:'Hőmérő',w:22},{h:'Jeges víz (°C)',w:11,t:1},{h:'Forrásban lévő víz (°C)',w:12,t:1},{h:'Megfelelő (I/N)',w:10},{h:'Intézkedés',w:30},{h:'Aláírás',w:14}],
+    S.cal.map(r => ({cells: [`${fmtDate(r.date)} ${r.time}`, r.thermo, num(r.ice), num(r.boil), r.ok ? 'I' : 'N', devFor(`cal:${r.id}`), r.who], bad: r.ok ? [] : [4]})));
+  sheet('Oktatás', 'Oktatási jegyzőkönyv', 'Higiéniai, HACCP-, allergén- és munkaköri oktatások igazolása. (Minden bejegyzés.)',
+    [{h:'Dátum',w:12},{h:'Oktatás témája',w:28},{h:'Résztvevők',w:30},{h:'Oktató',w:16},{h:'Időtartam',w:10},{h:'Rögzítette',w:14}],
+    S.edu.map(r => ({cells: [fmtDate(r.date), r.topic, r.people.join(', '), r.trainer, r.duration, r.who]})));
+  sheet('Rovarirtás', 'Rovar- és rágcsálóirtási napló', 'Félévente vagy gyanú esetén. (Minden bejegyzés.)',
+    [{h:'Dátum',w:12},{h:'Végezte (cég, gázmester)',w:24},{h:'Használt vegyszerek',w:30},{h:'Ellenőrzés, megjegyzés',w:30},{h:'Rögzítette',w:14}],
+    S.pest.map(r => ({cells: [fmtDate(r.date), r.by, r.chems, r.note, r.who]})));
+  sheet('Munkaruha', 'Munkaruha kezelése – elfogadó nyilatkozatok', 'A munkaruha kezelési szabályait a dolgozó tudomásul vette, és kötelezőnek tekinti.',
+    [{h:'Név',w:24},{h:'Elfogadta (dátum)',w:18}],
+    S.settings.workers.map(w => ({cells: [w, S.cloth[w] ? fmtDate(S.cloth[w].date) : 'még nem fogadta el'], bad: S.cloth[w] ? [] : [1]})));
 
   const buf = await wb.xlsx.writeBuffer();
   download(new Blob([buf], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `HACCP_naplo_${month}.xlsx`);
