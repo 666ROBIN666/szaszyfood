@@ -832,13 +832,15 @@ function viewEgyeb(){
      ${S.who && !S.cloth[S.who] ? `<button class="btn primary" data-act="clothAccept" style="margin-top:14px">Elolvastam, elfogadom (${esc(S.who)})</button>` : ''}</div>`;
 }
 function eduView(){
-  const x = drafts.edu;
+  const x = drafts.edu, allT = EDU_TOPICS.every(t => x.topics.includes(t)), allP = S.settings.workers.every(w => x.people.includes(w));
   return `<div class="sheet wide"><h3>Oktatás rögzítése</h3>
-    <div class="f" style="margin-bottom:6px"><span class="muted" style="font-size:15px;font-weight:700">Téma</span></div>
-    <div class="chips" style="margin-bottom:8px">${EDU_TOPICS.map(t => `<button class="chip" data-act="eduTopic" data-v="${esc(t)}" aria-pressed="${x.topic === t}">${esc(t)}</button>`).join('')}</div>
-    <label class="f"><input type="text" data-bind="edu.topic" value="${esc(x.topic)}" aria-label="Téma"></label>
+    <div class="f" style="margin-bottom:6px"><span class="muted" style="font-size:15px;font-weight:700">Témák (több is választható)</span></div>
+    <div class="chips" style="margin-bottom:8px"><button class="chip" data-act="eduAllT" aria-pressed="${allT}">✓ Mind</button>
+      ${EDU_TOPICS.map(t => `<button class="chip" data-act="eduTopic" data-v="${esc(t)}" aria-pressed="${x.topics.includes(t)}">${esc(t)}</button>`).join('')}</div>
+    <label class="f"><input type="text" data-bind="edu.extra" value="${esc(x.extra)}" placeholder="Egyéb téma (nem kötelező)" aria-label="Egyéb téma"></label>
     <div class="f" style="margin-bottom:6px"><span class="muted" style="font-size:15px;font-weight:700">Résztvevők</span></div>
-    <div class="chips" style="margin-bottom:14px">${S.settings.workers.map(w => `<button class="chip" data-act="eduPerson" data-v="${esc(w)}" aria-pressed="${x.people.includes(w)}">${esc(w)}</button>`).join('')}</div>
+    <div class="chips" style="margin-bottom:14px"><button class="chip" data-act="eduAllP" aria-pressed="${allP}">✓ Mindenki</button>
+      ${S.settings.workers.map(w => `<button class="chip" data-act="eduPerson" data-v="${esc(w)}" aria-pressed="${x.people.includes(w)}">${esc(w)}</button>`).join('')}</div>
     <div class="cols"><label class="f"><span>Oktató</span><input type="text" data-bind="edu.trainer" value="${esc(x.trainer)}"></label>
       <label class="f"><span>Időtartam</span><input type="text" data-bind="edu.duration" value="${esc(x.duration)}" placeholder="pl. 1 óra"></label></div>
     <div class="foot"><button class="btn" data-act="close">Mégse</button><button class="btn primary" data-act="eduSave">Mentés</button></div></div>`;
@@ -1569,13 +1571,17 @@ const A = {
       openPad({title: `${x.thermo}: forrásban lévő víz (kb. 100 °C)`, spec: CAL_BOIL, onDone: w => { x.boil = w; calSave(); }});
     }});
   },
-  eduNew: () => { if (needWho()) return; drafts.edu = {topic: '', people: [], trainer: S.who, duration: ''}; modal = eduView; render(); },
-  eduTopic: d => { drafts.edu.topic = d.v; renderModal(); },
+  eduNew: () => { if (needWho()) return; drafts.edu = {topics: [], extra: '', people: [], trainer: S.who, duration: ''}; modal = eduView; render(); },
+  eduTopic: d => { const t = drafts.edu.topics, i = t.indexOf(d.v); i < 0 ? t.push(d.v) : t.splice(i, 1); renderModal(); },
   eduPerson: d => { const p = drafts.edu.people, i = p.indexOf(d.v); i < 0 ? p.push(d.v) : p.splice(i, 1); renderModal(); },
+  // „Mind” / „Mindenki”: mindet kijelöli, ha már mind ki van jelölve, mindet leveszi
+  eduAllT: () => { const x = drafts.edu; x.topics = EDU_TOPICS.every(t => x.topics.includes(t)) ? [] : [...EDU_TOPICS]; renderModal(); },
+  eduAllP: () => { const x = drafts.edu, w = S.settings.workers; x.people = w.every(p => x.people.includes(p)) ? [] : [...w]; renderModal(); },
   eduSave: () => {
-    const x = drafts.edu; if (!x.topic.trim() || !x.people.length) return toast('Add meg a témát és a résztvevőket.', true);
+    const x = drafts.edu, topics = [...EDU_TOPICS.filter(t => x.topics.includes(t)), x.extra.trim()].filter(Boolean);
+    if (!topics.length || !x.people.length) return toast('Válassz legalább egy témát és egy résztvevőt.', true);
     const now = new Date();
-    S.edu.push({id: uid(), date: ymd(now), ts: now.getTime(), topic: x.topic.trim(), people: x.people, trainer: x.trainer.trim(), duration: x.duration.trim(), who: S.who});
+    S.edu.push({id: uid(), date: ymd(now), ts: now.getTime(), topic: topics.join(', '), topics, people: x.people, trainer: x.trainer.trim(), duration: x.duration.trim(), who: S.who});
     save(); closeModal(); toast('Oktatás rögzítve');
   },
   pestNew: () => {
