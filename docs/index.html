@@ -1895,7 +1895,15 @@ render();
 if (!S.who) openWho();
 if (readPairHash()) toast('Párosítva, az első szinkron elindult');
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname)))
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => reg.update()).catch(() => {});
+// ha új változat érkezett (új offline gyorsítótár vette át), egyszer magától újratölt, hogy rögtön az látszódjon
+if (navigator.serviceWorker?.controller) {
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloaded || modal || document.activeElement.matches('input,textarea,select')) return;
+    reloaded = true; location.reload();
+  });
+}
 window.addEventListener('online', () => { renderSyncChip(); syncNow(); });
 window.addEventListener('offline', renderSyncChip);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
