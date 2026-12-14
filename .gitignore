@@ -1,0 +1,5 @@
+# csak a webapp, a Google-szkript, az útmutató és a fejlesztői eszközök kerülnek a nyilvános tárolóba
+.claude/
+JEGYZET.md
+haccp.html
+*.json.bak

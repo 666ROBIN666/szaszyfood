@@ -1,0 +1,17 @@
+{
+  "name": "Szaszyfood HACCP napló",
+  "short_name": "HACCP",
+  "description": "HACCP naplók vezetése táblagépen és telefonon, offline is.",
+  "lang": "hu",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#E4E9EC",
+  "theme_color": "#1B2A33",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

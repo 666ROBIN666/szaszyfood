@@ -1,0 +1,1582 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B2A33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Szaszyfood HACCP</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E4E9EC; --panel:#FFFFFF; --ink:#1B2A33; --muted:#566771; --line:#C5CED4;
+  --rail:#1B2A33; --rail-ink:#C9D4DA;
+  --ok:#17785A; --ok-bg:#DCF0E7; --bad:#B42F28; --bad-bg:#F9E0DD; --warn:#8A5D00; --warn-bg:#FBEFCF;
+  --cold:#5E97CC; --frozen:#1E4E79; --hot:#C2690F;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:18px/1.4 "Atkinson Hyperlegible",system-ui,sans-serif;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+nav{background:var(--rail);color:var(--rail-ink);padding:20px 0 20px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+nav .brand{padding:0 12px 18px;font-weight:700;color:#fff;font-size:22px;line-height:1.15}
+nav .brand small{display:block;font-weight:400;font-size:14px;color:var(--rail-ink);margin-top:4px}
+nav button{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:14px 16px;min-height:28px;border-radius:var(--r) 0 0 var(--r);font-size:17px}
+nav button[aria-current="page"]{background:var(--bg);color:var(--ink);font-weight:700}
+nav button:focus-visible{outline:3px solid #8FC1F0;outline-offset:-3px}
+.badge{background:var(--bad);color:#fff;border-radius:12px;padding:0 9px;font-size:14px;font-weight:700;line-height:24px}
+.badge.info{background:var(--hot)}
+main{padding:20px 28px 60px;max-width:1200px;width:100%}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+h1{font-size:30px;margin:0;line-height:1.1}
+h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:30px 0 12px}
+h2 .sub{font-weight:400;color:var(--muted);font-size:16px;margin-left:8px}
+.who{all:unset;cursor:pointer;background:var(--panel);border:2px solid var(--line);border-radius:30px;padding:10px 20px;font-size:17px}
+.who b{margin-left:4px}
+.who.missing{border-color:var(--bad);color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--panel);border:2px solid var(--line);border-left:8px solid var(--cold);
+  border-radius:var(--r);padding:14px 16px;min-height:128px;display:flex;flex-direction:column;justify-content:space-between}
+.tile.frozen{border-left-color:var(--frozen)}
+.tile.empty{border-style:dashed;border-left-style:solid}
+.tile .name{font-weight:700}
+.tile .slot{color:var(--muted);font-size:15px}
+.tile .val{font-size:42px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.tile .val small{font-size:18px;font-weight:400;margin-left:2px}
+.tile .meta{font-size:14px;color:var(--muted)}
+.tile .val.sm{font-size:28px}
+s{color:var(--muted);font-weight:400;text-decoration-thickness:2px}
+.vbtn{all:unset;cursor:pointer;padding:2px 6px;border-radius:6px;border-bottom:2px dotted var(--muted)}
+.tag{display:inline-block;background:#EEF2F4;color:var(--muted);border-radius:6px;padding:0 8px;font-size:14px;font-weight:700}
+.alert.due{background:var(--hot);border-color:var(--hot);color:#fff}
+.modebar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#2A65A8;color:#fff;font-weight:700;
+  padding:10px 16px;border-radius:var(--r);margin-bottom:16px}
+.modebar .btn{background:#fff;border-color:#fff;color:#1B2A33;min-height:44px}
+nav button.lock{margin-top:auto;border:1px dashed #5A6E7A;border-radius:var(--r);margin-right:12px;justify-content:center;font-size:15px}
+.tile .prev{font-size:14px;color:var(--muted)}
+.tile.empty .todo{font-weight:700;color:var(--hot);font-size:17px}
+.check .last{font-size:14px;color:var(--muted);font-weight:400}
+.pin{display:flex;justify-content:center;gap:18px;margin:10px 0 18px}
+.pin span{width:22px;height:22px;border-radius:50%;border:3px solid var(--ink)}
+.pin span.on{background:var(--ink)}
+.pickbtn{font-size:20px;text-align:left;gap:10px}
+.chip.pickc{flex-direction:column;align-items:flex-start;justify-content:center;padding:8px 20px;border-radius:14px}
+.chip.pickc small{font-weight:400;font-size:14px;color:var(--muted)}
+.lrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.sync{all:unset;cursor:pointer;font-size:15px;font-weight:700;padding:8px 14px;border-radius:20px;border:2px solid var(--line);background:var(--panel);white-space:nowrap}
+.sync.ok{color:var(--ok);border-color:#9ED7BF}
+.sync.run{color:#2A65A8}
+.sync.off{color:var(--muted);border-style:dashed}
+.sync.err{color:#fff;background:var(--bad);border-color:var(--bad)}
+.bigcode{font-size:64px;font-weight:700;letter-spacing:12px;text-align:center;font-variant-numeric:tabular-nums;padding:10px 0}
+.tile.empty .val{font-size:20px;color:var(--muted);font-weight:400}
+.tile.ok .val{color:var(--ok)}
+.tile.bad{background:var(--bad-bg);border-color:var(--bad)}
+.tile.bad .val{color:var(--bad)}
+.tile:focus-visible,.btn:focus-visible,.chip:focus-visible,.check:focus-visible{outline:3px solid #2A65A8;outline-offset:2px}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.check{all:unset;box-sizing:border-box;cursor:pointer;background:var(--panel);border:2px solid var(--line);border-radius:var(--r);
+  padding:14px 16px;min-height:70px;display:flex;align-items:center;gap:14px}
+.check .box{flex:none;width:36px;height:36px;border:3px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:24px;font-weight:700;color:#fff}
+.check.done{border-color:var(--ok);background:var(--ok-bg)}
+.check.done .box{background:var(--ok);border-color:var(--ok)}
+.check .t{font-weight:700;line-height:1.2}
+.check .m{font-size:14px;color:var(--muted);font-weight:400}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:56px;padding:0 22px;border-radius:var(--r);background:var(--panel);border:2px solid var(--line);font-weight:700;font-size:18px;text-align:center}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.okb{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.small{min-height:46px;padding:0 16px;font-size:16px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:var(--r);padding:18px 20px}
+.alert{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:var(--r);margin-bottom:8px;font-weight:700;background:var(--bad-bg);color:var(--bad);border:2px solid var(--bad)}
+.alert.warn{background:var(--warn-bg);color:var(--warn);border-color:#D9B35A}
+.alert .btn{min-height:44px}
+label.f{display:block;margin-bottom:14px}
+label.f>span{display:block;font-size:15px;color:var(--muted);margin-bottom:4px;font-weight:700}
+input[type=text],input[type=date],input[type=month],textarea,select{width:100%;font:inherit;font-size:19px;padding:12px 14px;min-height:56px;border:2px solid var(--line);border-radius:var(--r);background:#fff;color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#2A65A8}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.seg{display:flex;border:2px solid var(--line);border-radius:var(--r);overflow:hidden}
+.seg button{all:unset;cursor:pointer;flex:1;text-align:center;min-height:52px;line-height:52px;font-weight:700;background:#fff;border-right:2px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.tempbtn{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:56px;border:2px solid var(--line);border-radius:var(--r);padding:8px 14px;
+  font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;background:#fff;display:flex;justify-content:space-between;align-items:center}
+.tempbtn small{font-size:15px;font-weight:400;color:var(--muted)}
+.tempbtn.ok{color:var(--ok);border-color:var(--ok)}
+.tempbtn.bad{color:var(--bad);border-color:var(--bad);background:var(--bad-bg)}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;min-height:54px;padding:0 20px;border-radius:28px;border:2px solid var(--line);background:#fff;font-weight:700;display:inline-flex;align-items:center}
+.chip.hot{border-color:var(--hot)}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:var(--r);overflow:hidden;font-size:16px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#EEF2F4;font-size:14px;color:var(--muted)}
+td.num{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+td.bad,span.bad{color:var(--bad);font-weight:700}
+td.ok{color:var(--ok)}
+.hold{display:grid;grid-template-columns:1fr auto;gap:10px 16px;align-items:center;background:var(--panel);border:2px solid var(--line);border-left:8px solid var(--hot);border-radius:var(--r);padding:14px 16px;margin-bottom:10px}
+.hold.over{border-color:var(--bad);background:var(--bad-bg)}
+.hold .title{font-weight:700;font-size:19px}
+.hold .meta{color:var(--muted);font-size:15px}
+.hold .timer{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.hold .vals{font-variant-numeric:tabular-nums}
+.hold .actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.due{background:var(--hot)!important;border-color:var(--hot)!important;color:#fff!important}
+.muted{color:var(--muted)}
+.empty-note{color:var(--muted);padding:14px 0}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(15,25,32,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+#modal[hidden]{display:none}
+.sheet{background:var(--panel);border-radius:14px;width:min(560px,100%);max-height:calc(100vh - 32px);overflow-y:auto;padding:20px 22px}
+.sheet.wide{width:min(720px,100%)}
+.sheet h3{margin:0 0 4px;font-size:22px}
+.sheet .lim{color:var(--muted);margin-bottom:12px}
+.pad-display{font-size:76px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1;padding:8px 0;border-radius:var(--r);background:#F1F4F6}
+.pad-display span{font-size:30px;font-weight:400;margin-left:6px}
+.pad-display.ok{color:var(--ok);background:var(--ok-bg)}
+.pad-display.bad{color:var(--bad);background:var(--bad-bg)}
+.gauge{position:relative;height:34px;margin:14px 4px 6px;background:repeating-linear-gradient(90deg,#DDE3E7 0 1px,transparent 1px 10%) , #EEF2F4;border-radius:6px;overflow:visible}
+.gauge .zone{position:absolute;top:0;bottom:0;background:#9ED7BF;border-left:2px solid var(--ok);border-right:2px solid var(--ok)}
+.gauge .mark{position:absolute;top:-8px;bottom:-8px;width:6px;margin-left:-3px;background:var(--ink);border-radius:3px;transition:left .15s}
+.gauge-labels{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin:0 4px 12px;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys button{all:unset;cursor:pointer;text-align:center;min-height:68px;line-height:68px;font-size:30px;font-weight:700;background:#EEF2F4;border-radius:var(--r)}
+.keys button:active{background:#D3DBE0}
+.keys .wide{grid-column:span 2}
+.keys .go{background:var(--ink);color:#fff;font-size:22px}
+.keys .go:active{background:#2E414D}
+.sheet .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:14px 24px;border-radius:30px;font-weight:700;z-index:20;max-width:90vw;text-align:center}
+#toast[hidden]{display:none}
+#toast.bad{background:var(--bad)}
+.ugrid{display:grid;grid-template-columns:2fr 1.3fr 1.4fr 96px;gap:10px;align-items:center;margin-bottom:10px}
+.ugrid select{padding:12px 8px}
+.uhead{font-size:15px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.uro{padding:10px 0;border-bottom:1px solid var(--line);margin:0}
+.daytable td,.daytable th{text-align:center}
+.daytable td:first-child,.daytable th:first-child{text-align:left}
+@media (max-width:900px){
+  .app{grid-template-columns:120px 1fr}
+  nav{padding-left:8px}
+  nav .brand{font-size:17px;padding:0 6px 14px}
+  nav .brand small{display:none}
+  nav button{flex-direction:column;align-items:flex-start;padding:12px 10px;font-size:15px;gap:4px}
+  main{padding:16px 16px 60px}
+  .cols{grid-template-columns:1fr}
+  .ugrid{grid-template-columns:1fr 1fr 96px;row-gap:8px}
+  .ugrid>:first-child{grid-column:1/-1}
+}
+@media (max-width:600px){
+  .app{grid-template-columns:1fr}
+  nav{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;overflow-x:auto;padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:4px;z-index:5;box-shadow:0 -2px 10px rgba(0,0,0,.25)}
+  nav .brand{display:none}
+  nav button{flex:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:var(--r);padding:8px 10px;font-size:13px;min-width:74px;max-width:96px;gap:2px}
+  nav button.lock{margin:0}
+  main{padding:12px 12px 110px}
+  h1{font-size:24px}
+  h2{font-size:19px;margin-top:22px}
+  .topbar{gap:8px}
+  .grid{grid-template-columns:repeat(2,1fr);gap:8px}
+  .tile{min-height:112px;padding:10px 12px}
+  .tile .val{font-size:32px}
+  .checks{grid-template-columns:1fr}
+  .lrow{grid-template-columns:1fr auto}
+  .lrow>div{grid-column:1/-1}
+  table{display:block;overflow-x:auto;font-size:14px}
+  .sheet{padding:16px}
+  .pad-display{font-size:60px}
+  .keys button{min-height:58px;line-height:58px}
+  .alert{flex-direction:column;align-items:stretch}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{nav,.who{display:none}.app{display:block}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav id="nav" aria-label="Naplók"></nav>
+  <main id="main"></main>
+</div>
+<div id="modal" hidden role="dialog" aria-modal="true"></div>
+<div id="toast" hidden role="status"></div>
+<input type="file" id="importFile" accept="application/json" hidden>
+<script>
+'use strict';
+/* ---------- segédek ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2 = n => String(n).padStart(2,'0');
+const ymd = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const hm = (d = new Date()) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const fmt = v => v == null || v === '' || isNaN(v) ? '–' : (v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',');
+const fmtDate = s => s ? s.replace(/-/g,'.') + '.' : '';
+const fmtDT = iso => { if(!iso) return ''; const d = new Date(iso); return `${fmtDate(ymd(d))} ${hm(d)}`; };
+const longDate = d => d.toLocaleDateString('hu-HU', {year:'numeric', month:'long', day:'numeric', weekday:'long'});
+const dur = ms => { const m = Math.max(0, Math.floor(ms/60000)); return `${Math.floor(m/60)}:${pad2(m%60)}`; };
+function isoWeek(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y = t.getUTCFullYear(); const w = Math.ceil(((t - Date.UTC(y,0,1)) / 864e5 + 1) / 7);
+  return `${y}-W${pad2(w)}`;
+}
+function monday(d){ const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay()+6)%7)); return x; }
+function weekDays(mon){ return [...Array(7)].map((_,i) => { const x = new Date(mon); x.setDate(x.getDate()+i); return x; }); }
+
+/* ---------- határértékek a kézikönyv szerint ---------- */
+const LIMITS = {
+  cold:      {scale:[-5,15],  lo:0,    hi:5,   label:'0–5 °C'},
+  frozen:    {scale:[-30,0],  lo:null, hi:-18, label:'≤ −18 °C'},
+  recvCold:  {scale:[-5,15],  lo:null, hi:5,   label:'≤ 5 °C'},
+  recvFrozen:{scale:[-30,0],  lo:null, hi:-15, label:'≤ −15 °C'},
+  cook:      {scale:[40,100], lo:75,   hi:null,label:'≥ 75 °C'},
+  hold:      {scale:[40,100], lo:63,   hi:null,label:'≥ 63 °C'},
+};
+const evalT = (v, spec) => (spec.lo != null && v < spec.lo) || (spec.hi != null && v > spec.hi) ? 'bad' : 'ok';
+const ACTIONS = {
+  cold:   ['Termék áthelyezve működő hűtőbe, ok kivizsgálva', 'Érintett termék selejtezve (> 8 °C vagy nem ismert, mióta)', 'Hűtő beállítva, 30 perc múlva újramérve', 'Szerviz hívva'],
+  coldEsc:['Termék áthelyezve működő hűtőbe', 'Érintett termék selejtezve (> 8 °C vagy nem ismert, mióta)', 'Szerviz hívva, hűtő nem használható'],
+  frozen: ['Felengedett áru ≤ 5 °C: hűtve, aznap felhasználva', 'Felengedett áru selejtezve', 'Szerviz hívva'],
+  recv:   ['Áru visszautasítva', 'Beszállító értesítve'],
+  cook:   ['Tovább sütve, újramérve ≥ 75 °C', 'Értékesítés leállítva, berendezés javításra'],
+  hold:   ['Újramelegítve ≥ 75 °C-ra, azonnal értékesítve (< 2 óra)', 'Selejtezve (> 2 óra vagy nem ismert, mióta)', '3 óra letelt, selejtezve'],
+  thaw:   ['Selejtezve (24 órán túl vagy szobahőn felengedett)'],
+  other:  ['Termék selejtezve', 'Kártevőirtó szakcég értesítve', 'Szerviz hívva', 'Beszállító értesítve'],
+};
+const M4_TASKS = [
+  ['felulet','Munkafelületek, vágódeszkák'], ['grill','Grill, sütők'], ['kezmoso','Kézmosó, mosogató'], ['padlo','Padló'],
+  ['hulladek','Hulladék ürítése'], ['dobozok','Szállítódobozok'], ['viz','Ivóvíztartály (friss víz)'],
+];
+const M4B_WEEKLY = [
+  ['hutok','Hűtők (háttérkonyha és mozgó egység): kiürítés, lemosás, fertőtlenítés, szárítás'],
+  ['gyujtok','Hulladékgyűjtők mosása, fertőtlenítése'],
+  ['jarmu','Szállító jármű rakterének takarítása'],
+];
+const M4B_MONTHLY = [
+  ['falak','Falak, ajtók, polcok, ablakok lemosása','Havonta'],
+  ['tartaly','Ivóvíztartály (mozgó egység) fertőtlenítése','Havonta'],
+  ['fagyaszto','Fagyasztó leolvasztása, takarítása','Szükség szerint'],
+];
+
+/* ---------- adatok ---------- */
+const KEY = 'haccp-naplo-v2';
+const DEFAULT = () => ({
+  settings: {
+    business: 'Szaszyfood',
+    workers: ['Üzemeltető', 'Munkatárs'],
+    units: [
+      {id:'h1', name:'Hűtő 1', kind:'cold', slots:['reggel','este']},
+      {id:'h2', name:'Hűtő 2', kind:'cold', slots:['reggel','este']},
+      {id:'f1', name:'Fagyasztó', kind:'frozen', slots:['reggel','este']},
+      {id:'mu', name:'Mozgó egység hűtő', kind:'cold', slots:['nyitáskor','napközben']},
+    ],
+    // M7 beszállítói lista: {id, name, address, felir, contact}
+    supList: [],
+    // terméklista: {id, name, storage:'cold'|'frozen'|'dry', suppliers:[supId], thaw, cook}
+    prodList: [
+      {id:'p1', name:'Hamburger-húspogácsa', storage:'frozen', suppliers:[], thaw:true, cook:true},
+      {id:'p2', name:'Virsli', storage:'cold', suppliers:[], thaw:false, cook:true},
+      {id:'p3', name:'Kolbász', storage:'cold', suppliers:[], thaw:false, cook:true},
+      {id:'p4', name:'Hurka', storage:'cold', suppliers:[], thaw:false, cook:true},
+    ],
+  },
+  who: '', m1: [], m2: {}, m3: [], m4: {}, m4b: {}, m6: [], m9: [], review: {}, lastExport: null, recent: {sup: {}, prod: {}},
+});
+let S;
+try { S = Object.assign(DEFAULT(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); } catch { S = DEFAULT(); }
+// régebbi változat adatainak átvétele (szöveges listákból)
+function migrate(){
+  const st = S.settings;
+  if (!st.supList) st.supList = (st.suppliers || []).map(n => ({id: uid(), name: n, address: '', felir: '', contact: ''}));
+  if (!st.prodList) st.prodList = (st.products || []).map(n => ({id: uid(), name: n, storage: /pogácsa/i.test(n) ? 'frozen' : 'cold', suppliers: [], thaw: /pogácsa/i.test(n), cook: true}));
+  delete st.suppliers; delete st.products;
+  S.recent ||= {sup: {}, prod: {}};
+}
+migrate();
+const STORAGE = {cold: 'Hűtött', frozen: 'Fagyasztott', dry: 'Száraz'};
+const findSup = id => S.settings.supList.find(s => s.id === id);
+const findProd = id => S.settings.prodList.find(p => p.id === id);
+
+/* ---------- szinkron a Google Táblázattal (kétirányú) ----------
+   Az adatokat kis „dokumentumokra” bontjuk (pl. m2/2026-12-14/h1_reggel). Mentéskor összevetjük
+   az előző állapottal: ami változott, az feltöltésre vár. Letöltéskor a másik készülék változásai
+   érkeznek. Ütközésnél az újabb (később rögzített) változat nyer. */
+const SYNC_KEY = 'haccp-sync-v1';
+let SY;
+try { SY = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null') || {}; } catch { SY = {}; }
+SY = Object.assign({url: '', token: '', cursor: 0, known: {}, dirty: {}, device: uid(), last: null, err: ''}, SY);
+function saveSY(){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(SY)); } catch {} }
+
+const ARR_COLS = ['m1', 'm3', 'm6', 'm9'];
+const SET_KEYS = ['business', 'workers', 'units', 'supList', 'prodList'];
+function flatten(){
+  const out = {};
+  ARR_COLS.forEach(c => S[c].forEach(r => { out[`${c}/${r.id}`] = r; }));
+  Object.entries(S.m2).forEach(([d, day]) => Object.entries(day).forEach(([k, r]) => { out[`m2/${d}/${k}`] = r; }));
+  Object.entries(S.m4).forEach(([d, day]) => Object.entries(day.tasks || {}).forEach(([k, r]) => { out[`m4/${d}/${k}`] = r; }));
+  Object.entries(S.m4b).forEach(([p, box]) => Object.entries(box).forEach(([k, r]) => { out[`m4b/${p}/${k}`] = r; }));
+  Object.entries(S.review).forEach(([w, r]) => { out[`review/${w}`] = r; });
+  SET_KEYS.forEach(k => { out[`set/${k}`] = S.settings[k]; });
+  out['set/opCode'] = S.opCode ?? null;
+  return out;
+}
+function applyDoc(key, val, del){
+  const [c, a, b] = key.split('/');
+  if (ARR_COLS.includes(c)) {
+    const arr = S[c], i = arr.findIndex(r => r.id === a);
+    if (del) { if (i >= 0) arr.splice(i, 1); } else if (i >= 0) arr[i] = val; else arr.push(val);
+  } else if (c === 'm2') {
+    if (del) { if (S.m2[a]) { delete S.m2[a][b]; if (!Object.keys(S.m2[a]).length) delete S.m2[a]; } }
+    else (S.m2[a] ||= {})[b] = val;
+  } else if (c === 'm4') {
+    if (del) { if (S.m4[a]?.tasks) delete S.m4[a].tasks[b]; }
+    else ((S.m4[a] ||= {tasks: {}}).tasks ||= {})[b] = val;
+  } else if (c === 'm4b') {
+    if (del) { if (S.m4b[a]) delete S.m4b[a][b]; } else (S.m4b[a] ||= {})[b] = val;
+  } else if (c === 'review') {
+    if (del) delete S.review[a]; else S.review[a] = val;
+  } else if (c === 'set') {
+    if (a === 'opCode') S.opCode = del ? null : val;
+    else if (!del && val != null && SET_KEYS.includes(a)) S.settings[a] = val;
+  }
+}
+// a listák sorrendje a rögzítés ideje szerint (a letöltött tételek a végére kerülnének)
+const tsOf = r => typeof r.ts === 'number' ? r.ts
+  : Date.parse(r.ts || r.start || `${r.date}T${r.time || '00:00'}`) || 0;
+function sortArrays(){ ARR_COLS.forEach(c => S[c].sort((x, y) => tsOf(x) - tsOf(y))); }
+
+// mentéskor: mi változott az utolsó szinkron óta?
+function trackChanges(){
+  if (!SY.url) return;
+  const flat = flatten(), now = Date.now();
+  for (const [k, v] of Object.entries(flat)) {
+    const h = h53(JSON.stringify(v));
+    if (SY.known[k] !== h) { SY.known[k] = h; SY.dirty[k] = now; }
+  }
+  for (const k of Object.keys(SY.known)) if (!(k in flat)) { delete SY.known[k]; SY.dirty[k] = now; }
+  saveSY();
+}
+function markAllClean(){
+  SY.known = {}; SY.dirty = {};
+  for (const [k, v] of Object.entries(flatten())) SY.known[k] = h53(JSON.stringify(v));
+}
+function applyRemote(docs){
+  let changed = false;
+  docs.forEach(d => {
+    if (SY.dirty[d.k] && SY.dirty[d.k] > d.t) return;      // a helyi változat újabb: azt töltjük fel
+    applyDoc(d.k, d.v, d.d);
+    if (d.d) delete SY.known[d.k]; else SY.known[d.k] = h53(JSON.stringify(d.v));
+    delete SY.dirty[d.k]; changed = true;
+  });
+  if (!changed) return;
+  sortArrays();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+  if (!modal && !document.activeElement.matches('input,textarea,select')) render(); else renderNav();
+}
+
+let syncing = false, syncTimer = null;
+const pendingCount = () => Object.keys(SY.dirty).length;
+function scheduleSync(ms = 2500){ clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, ms); }
+async function syncPost(body){
+  const r = await fetch(SY.url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'},
+    body: JSON.stringify({...body, token: SY.token})});
+  if (!r.ok) throw new Error(`a szerver válasza: ${r.status}`);
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error === 'auth' ? 'hibás kulcs' : (j.error || 'ismeretlen hiba'));
+  return j;
+}
+async function syncNow(){
+  if (!SY.url || syncing) return;
+  if (!navigator.onLine) return renderSyncChip();
+  syncing = true; renderSyncChip();
+  try {
+    for (let round = 0; round < 60; round++) {
+      const flat = flatten(), keys = Object.keys(SY.dirty).slice(0, 300);
+      const docs = keys.map(k => ({k, t: SY.dirty[k], d: k in flat ? 0 : 1, v: k in flat ? flat[k] : null, by: S.who || ''}));
+      const res = await syncPost({action: 'sync', docs, since: SY.cursor, device: SY.device});
+      docs.forEach(d => { if (SY.dirty[d.k] === d.t) delete SY.dirty[d.k]; });
+      applyRemote(res.docs || []);
+      SY.cursor = res.cursor; saveSY();
+      if (!res.more && keys.length < 300) break;
+    }
+    SY.last = Date.now(); SY.err = '';
+  } catch (e) { SY.err = String(e.message || e); }
+  syncing = false; saveSY(); renderSyncChip();
+}
+function syncChipHTML(){
+  if (!SY.url) return isOp() ? '<button class="sync off" data-act="go" data-v="settings">Nincs szinkron</button>' : '';
+  const n = pendingCount();
+  const [cls, txt] = syncing ? ['run', 'Szinkron…']
+    : !navigator.onLine ? ['off', `Offline${n ? ` · ${n} vár` : ''}`]
+    : SY.err ? ['err', 'Szinkron hiba']
+    : ['ok', `Szinkron ✓ ${SY.last ? hm(new Date(SY.last)) : ''}${n ? ` · ${n} vár` : ''}`];
+  return `<button class="sync ${cls}" data-act="syncNow" title="${esc(SY.err || 'Szinkron most')}">${txt}</button>`;
+}
+function renderSyncChip(){ const el = $('#syncChip'); if (el) el.innerHTML = syncChipHTML(); }
+
+// párosítás: webcím + kulcs; egy új (üres) készülék nem írja felül a táblázatot az alapbeállításaival
+function pairWith(url, token){
+  const fresh = !ARR_COLS.some(c => S[c].length) && !Object.keys(S.m2).length && !Object.keys(S.m4).length;
+  Object.assign(SY, {url: url.trim(), token: token.trim(), cursor: 0, err: '', last: null});
+  if (fresh) markAllClean(); else { SY.known = {}; SY.dirty = {}; trackChanges(); }
+  saveSY(); syncNow();
+}
+const pairLink = () => `${location.origin}${location.pathname}#p=${btoa(unescape(encodeURIComponent(JSON.stringify({u: SY.url, k: SY.token}))))}`;
+function readPairHash(){
+  const m = location.hash.match(/^#p=(.+)$/); if (!m) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  try { const o = JSON.parse(decodeURIComponent(escape(atob(m[1])))); if (o.u && o.k) { pairWith(o.u, o.k); return true; } } catch {}
+  toast('A párosító link hibás.', true); return false;
+}
+
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch { toast('Nem sikerült menteni a készülékre. Készíts biztonsági mentést!', true); }
+  trackChanges(); scheduleSync();
+}
+
+/* ---------- jogosultságok ---------- */
+// A kódokat nem tároljuk olvashatóan. Ez csak alkalmi belépés ellen véd, nem valódi titkosítás.
+function h53(str, seed = 7){ let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed; for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); }
+const codeHash = c => h53('haccp:' + c);
+const ADMIN_HASH = '1pmg49wwojb';
+let role = S.role === 'op' ? 'op' : 'worker';   // 'worker' | 'op' | 'admin' (az admin nem marad bejelentkezve újratöltés után)
+const isOp = () => role !== 'worker';
+const isAdmin = () => role === 'admin';
+function setRole(r){ role = r; S.role = r === 'op' ? 'op' : null; save(); }
+const FIX_MIN = 15;
+// ki és mikor rögzítette a bejegyzést (a 15 perces javítási szabályhoz)
+function entryInfo(ref){
+  const t = refTarget(ref); if (!t) return null;
+  const r = t.rec, f = ref.field;
+  if (f === 'rc') return {who: r.recheck?.who, ts: r.recheck?.ts};
+  if (/^h\d$/.test(f)) return {who: r.who, ts: r.hts?.[+f.slice(1)]};
+  return {who: r.who, ts: r.ts ?? (ref.log === 'm2' ? new Date(`${ref.date}T${r.t}`).getTime() : new Date(`${r.date}T${r.time}`).getTime())};
+}
+const canFixEntry = (who, ts) => isOp() || (who === S.who && ts && Date.now() - ts < FIX_MIN * 60000);
+function denyFix(){ toast(`Csak a saját, ${FIX_MIN} percen belüli bejegyzésedet javíthatod. Kérd az üzemeltetőt.`, true); }
+
+/* ---------- UI állapot ---------- */
+let view = 'today';
+let modal = null;          // függvény, ami a modál HTML-jét adja
+let padState = null;
+let weekOffset = 0;
+let unitDraft = null;      // hűtők szerkesztés alatt (Mentésig nem élesedik)
+const drafts = {m1: null, m9: {product:'', qty:'', unit:'kg'}, dev: null, review: null};
+const newM1 = () => ({supplier:'', product:'', qty:'', unit:'kg', doc:'', bestBefore:'', type:'cold', temp:null, packOk:true, accepted:null, note:''});
+
+/* ---------- toast ---------- */
+let toastTimer;
+function toast(msg, bad){
+  const t = $('#toast'); t.textContent = msg; t.className = bad ? 'bad' : ''; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 3200);
+}
+
+/* ---------- navigáció ---------- */
+const NAV = [
+  ['today','Ma'], ['m1','Áruátvétel'], ['m3','Sütés, melegen tartás'], ['m9','Felolvasztás'],
+  ['week','Heti feladatok'], ['m6','Eltérések'], ['export','Excel és mentés'], ['settings','Beállítások', 'op'], ['admin','Admin', 'admin'],
+];
+const allowed = need => !need || (need === 'op' ? isOp() : isAdmin());
+const openDevs = () => S.m6.filter(d => !d.immediate);
+const activeHolds = () => S.m3.filter(r => r.holdStart && !r.closedAt);
+const activeThaws = () => S.m9.filter(r => !r.end);
+function renderNav(){
+  const badge = {m6: openDevs().length, m3: activeHolds().length, m9: activeThaws().length};
+  $('#nav').innerHTML = `<div class="brand">HACCP napló<small>${esc(S.settings.business || 'Mozgó büfé')}</small></div>` +
+    NAV.filter(([,, need]) => allowed(need)).map(([k,l]) => `<button data-act="go" data-v="${k}" ${view===k?'aria-current="page"':''}><span>${l}</span>${badge[k] ? `<span class="badge ${k==='m6'?'':'info'}">${badge[k]}</span>` : ''}</button>`).join('') +
+    (isOp() ? '' : `<button class="lock" data-act="login"><span>Üzemeltetői belépés</span></button>`);
+}
+function render(){
+  const v = NAV.find(([k]) => k === view);
+  if (!v || !allowed(v[2])) view = 'today';
+  renderNav();
+  $('#main').innerHTML = VIEWS[view]();
+  renderModal();
+}
+function topbar(title, sub){
+  return (isOp() ? `<div class="modebar"><span>${isAdmin() ? 'Admin mód' : 'Üzemeltetői mód'}: a beállítások és a korábbi bejegyzések is szerkeszthetők</span>
+      <button class="btn small" data-act="logout">Kijelentkezés</button></div>` : '') +
+  `<div class="topbar"><h1>${title}${sub ? `<small>${sub}</small>` : ''}</h1>
+    <div class="row"><span id="syncChip">${syncChipHTML()}</span>
+    <button class="who ${S.who?'':'missing'}" data-act="pickWho">Most dolgozik:<b>${esc(S.who || 'válassz')}</b></button></div></div>`;
+}
+function needWho(){ if (S.who) return false; openWho(); return true; }
+
+/* ---------- MA ---------- */
+// a legutóbbi korábbi napi bejegyzés (napváltás után halványan mutatjuk)
+function lastBefore(obj, date, pick){
+  const d = Object.keys(obj).filter(k => k < date && pick(obj[k])).sort().pop();
+  return d ? {date: d, rec: pick(obj[d])} : null;
+}
+function dayLabel(date){
+  const diff = Math.round((new Date(ymd()) - new Date(date)) / 864e5);
+  return diff === 1 ? 'tegnap' : fmtDate(date);
+}
+function m2Tile(u, slot, date){
+  const rec = (S.m2[date] || {})[`${u.id}_${slot}`];
+  if (!rec) {
+    const p = lastBefore(S.m2, date, day => day[`${u.id}_${slot}`]);
+    return `<button class="tile ${u.kind} empty" data-act="m2" data-u="${u.id}" data-s="${esc(slot)}">
+      <div><div class="name">${esc(u.name)}</div><div class="slot">${esc(slot)} · ${LIMITS[u.kind].label}</div></div>
+      <div class="todo">Ma még nincs mérés</div>
+      <div class="prev">${p ? `Utolsó: ${fmt(p.rec.recheck?.v ?? p.rec.v)} °C · ${dayLabel(p.date)} ${p.rec.recheck?.t || p.rec.t}` : 'Érintsd meg a méréshez'}</div></button>`;
+  }
+  const spec = LIMITS[u.kind];
+  const rc = rec?.recheck;
+  const st = evalT(rc?.v != null ? rc.v : rec.v, spec);
+  const extra = rec.corrs?.length || rc?.v != null;
+  const meta = rc && rc.v == null ? `kontrollmérés ${hm(new Date(rc.due))}-kor`
+    : rc ? `kontroll ${rc.t} · ${esc(rc.who)}` : `${rec.t} · ${esc(rec.who)}`;
+  return `<button class="tile ${u.kind} ${st}" data-act="m2" data-u="${u.id}" data-s="${esc(slot)}">
+    <div><div class="name">${esc(u.name)}</div><div class="slot">${esc(slot)} · ${spec.label}</div></div>
+    <div class="val ${extra ? 'sm' : ''}">${rc?.v != null ? `<span class="bad">${valHTML(rec, 'v')}</span> → ${valHTML(rec, 'rc')}` : valHTML(rec, 'v')}<small>°C</small></div>
+    <div class="meta">${meta}</div></button>`;
+}
+function holdRow(r){
+  const el = Date.now() - new Date(r.holdStart).getTime();
+  const over = el >= 3*3600e3;
+  const n = (r.h || []).length;
+  const dueNow = n < 3 && el >= (n+1)*3600e3;
+  return `<div class="hold ${over?'over':''}">
+    <div><div class="title">${esc(r.product)}</div>
+      <div class="meta">Melegen tartás kezdete: ${hm(new Date(r.holdStart))} · sütés után ${valHTML(r, 'core')} °C</div>
+      <div class="vals">${[0,1,2].map(i => `${i+1}. óra: ${r.h && r.h[i]!=null ? `<button class="vbtn ${evalT(r.h[i],LIMITS.hold)==='bad'?'bad':''}" data-act="corr" data-log="m3" data-id="${r.id}" data-field="h${i}" aria-label="${i+1}. óra javítása"><b>${valHTML(r, 'h'+i)} °C</b></button>` : '–'}`).join(' &nbsp; ')}</div></div>
+    <div class="timer">${dur(el)}<div class="meta">${over ? '<span class="bad">3 óra letelt, selejtezni kell</span>' : 'eltelt / max 3:00'}</div></div>
+    <div class="actions">
+      ${n < 3 && !over ? `<button class="btn small ${dueNow?'due':''}" data-act="holdMeasure" data-id="${r.id}">${n+1}. óra mérése</button>` : ''}
+      <button class="btn small" data-act="holdClose" data-id="${r.id}" data-r="elfogyott">Elfogyott</button>
+      <button class="btn small ${over?'danger':''}" data-act="holdClose" data-id="${r.id}" data-r="selejtezve">Selejtezve</button>
+    </div></div>`;
+}
+function thawRow(r){
+  const late = r.useBy && Date.now() > new Date(r.useBy).getTime();
+  return `<div class="hold ${late?'over':''}" style="border-left-color:var(--cold)">
+    <div><div class="title">${esc(r.product)} ${r.qty ? `<span class="muted">(${esc(qtyText(r))})</span>` : ''}</div>
+      <div class="meta">Kezdés: ${fmtDT(r.start)}${r.thawedAt ? ` · felolvadt: ${fmtDT(r.thawedAt)}` : ' · hűtőben olvad'}</div></div>
+    <div class="timer" style="font-size:20px">${r.useBy ? `Felhasználható:<br>${fmtDT(r.useBy)}` : ''}${late ? '<div class="meta bad">Lejárt</div>' : ''}</div>
+    <div class="actions">
+      ${!r.thawedAt ? `<button class="btn small" data-act="thawDone" data-id="${r.id}">Teljesen felolvadt</button>` : ''}
+      <button class="btn small" data-act="thawEnd" data-id="${r.id}" data-r="felhasználva" ${late?'disabled':''}>Felhasználva</button>
+      <button class="btn small ${late?'danger':''}" data-act="thawEnd" data-id="${r.id}" data-r="selejtezve">Selejtezve</button>
+      <button class="btn small" data-act="thawDel" data-id="${r.id}" style="margin-left:auto">Törlés</button>
+    </div></div>`;
+}
+function viewToday(){
+  const d = new Date(), date = ymd(d);
+  const cores = S.m3.filter(r => r.date === date).length;
+  const m4 = (S.m4[date] || {}).tasks || {};
+  const wk = isoWeek(d), wdone = M4B_WEEKLY.filter(([k]) => (S.m4b[wk] || {})[k]).length;
+  const alerts = pendingRechecks().map(p => {
+    const t = refTarget({log: 'm2', date: p.date, key: p.key, field: 'v'}), left = Math.ceil((p.due - Date.now()) / 60000);
+    return `<div class="alert ${left <= 0 ? 'due' : 'warn'}"><span>${esc(t.label)}: kontrollmérés ${hm(p.due)}-kor ${left > 0 ? `(még ${left} perc)` : '· most esedékes'}<br>
+      <span style="font-weight:400">Első mérés: ${fmt(p.rec.v)} °C, ${p.rec.t}</span></span>
+      <button class="btn small ${left <= 0 ? 'primary' : ''}" data-act="recheckDo" data-date="${p.date}" data-key="${p.key}">Kontrollmérés</button></div>`;
+  });
+  if (openDevs().length) alerts.push(`<div class="alert"><span>${openDevs().length} eltérésnél hiányzik az intézkedés</span><button class="btn small" data-act="go" data-v="m6">Pótolom</button></div>`);
+  activeHolds().filter(r => Date.now() - new Date(r.holdStart) >= 3*3600e3).forEach(r =>
+    alerts.push(`<div class="alert"><span>${esc(r.product)}: letelt a 3 óra melegen tartás</span><button class="btn small danger" data-act="holdClose" data-id="${r.id}" data-r="selejtezve">Selejtezve</button></div>`));
+  activeThaws().filter(r => r.useBy && Date.now() > new Date(r.useBy)).forEach(r =>
+    alerts.push(`<div class="alert"><span>${esc(r.product)}: lejárt a felolvasztott termék (24 óra)</span><button class="btn small danger" data-act="thawEnd" data-id="${r.id}" data-r="selejtezve">Selejtezve</button></div>`));
+  const daysSince = S.lastExport ? Math.floor((new Date(date) - new Date(S.lastExport)) / 864e5) : null;
+  if (SY.url && SY.err) alerts.push(`<div class="alert warn"><span>A szinkron nem sikerült: ${esc(SY.err)}. Az adatok a készüléken megvannak, később újrapróbálja.</span><button class="btn small" data-act="syncNow">Újra</button></div>`);
+  if (!SY.url && (daysSince == null || daysSince >= 7)) alerts.push(`<div class="alert warn"><span>${daysSince == null ? 'Még nem készült Excel mentés.' : `${daysSince} napja nem készült Excel mentés.`} Az adatok csak ezen a táblagépen vannak.</span><button class="btn small" data-act="go" data-v="export">Mentés</button></div>`);
+  return topbar('Ma', longDate(d)) + alerts.join('') +
+    `<h2>Hűtők és fagyasztó <span class="sub">M2 · naponta 2×</span></h2>
+     <div class="grid">${S.settings.units.flatMap(u => u.slots.map(s => m2Tile(u, s, date))).join('')}</div>
+     <h2>Sütés <span class="sub">M3 · ma ${cores} maghőmérséklet-mérés, legalább 3 kell</span></h2>
+     <div class="row" style="margin-bottom:12px"><button class="btn primary" data-act="go" data-v="m3">Maghőmérséklet mérése</button>
+       ${cores < 3 ? `<span class="muted">Még ${3-cores} mérés hiányzik.</span>` : '<span style="color:var(--ok);font-weight:700">A napi minimum megvan.</span>'}</div>
+     ${activeHolds().map(holdRow).join('')}
+     ${activeThaws().length ? `<h2>Felolvasztás <span class="sub">M9</span></h2>${activeThaws().map(thawRow).join('')}` : ''}
+     <h2>Napi takarítás <span class="sub">M4 · ${Object.keys(m4).length}/${M4_TASKS.length} kész</span></h2>
+     <div class="checks">${M4_TASKS.map(([k,l]) => {
+       if (m4[k]) return checkBtn('m4', k, l, m4[k]);
+       const p = lastBefore(S.m4, date, day => day.tasks?.[k]);
+       return checkBtn('m4', k, l, null, '', p ? `Utoljára: ${dayLabel(p.date)} ${p.rec.t}` : '');
+     }).join('')}</div>
+     <h2>Ezen a héten</h2>
+     <div class="row"><button class="btn" data-act="go" data-v="week">Heti takarítás: ${wdone}/${M4B_WEEKLY.length}</button>
+       <button class="btn" data-act="go" data-v="week">Heti ellenőrzés: ${S.review[wk] ? 'kész' : 'hátravan'}</button></div>`;
+}
+function checkBtn(act, k, label, rec, extra='', last=''){
+  return `<button class="check ${rec?'done':''}" data-act="${act}" data-k="${k}" ${extra} aria-pressed="${!!rec}">
+    <span class="box">${rec ? '✓' : ''}</span><span><span class="t">${esc(label)}</span>
+    ${rec && (rec.t || rec.date) ? `<span class="m"><br>${rec.date ? fmtDate(rec.date)+' ' : ''}${rec.t || ''} · ${esc(rec.who)}</span>` : ''}
+    ${last ? `<span class="last"><br>${esc(last)}</span>` : ''}</span></button>`;
+}
+
+/* ---------- M1 áruátvétel ---------- */
+const UNITS = ['kg', 'db', 'karton', 'liter'];
+// mennyiség egységgel; a régi (egység nélküli) bejegyzéseknél csak a szám
+const qtyText = r => r.qty ? `${r.qty}${r.unit ? ' ' + r.unit : ''}` : '';
+function qtyField(o, d){
+  return `<div class="f" style="margin-bottom:14px"><span class="muted" style="font-size:15px;font-weight:700;display:block;margin-bottom:4px">Mennyiség</span>
+    <div class="row" style="flex-wrap:nowrap"><input type="text" inputmode="decimal" data-bind="${o}.qty" value="${esc(d.qty)}" aria-label="Mennyiség" style="flex:1;min-width:80px">
+      <div class="seg" style="flex:2.4">${UNITS.map(u => `<button data-act="setUnit" data-o="${o}" data-v="${u}" aria-pressed="${d.unit === u}">${u}</button>`).join('')}</div></div></div>`;
+}
+function pickField(label, act, value){
+  return `<div class="f" style="margin-bottom:14px"><span class="muted" style="font-size:15px;font-weight:700;display:block;margin-bottom:4px">${label}</span>
+    <button class="tempbtn pickbtn" data-act="${act}">${value ? esc(value) : '<small>Válassz a listából</small>'}<small>▾</small></button></div>`;
+}
+function m1Auto(d){
+  const spec = d.type === 'frozen' ? LIMITS.recvFrozen : LIMITS.recvCold;
+  // mérés előtt még nem jelzünk hibát; mentéskor a hőmérséklet kötelező
+  const tempOk = d.type === 'dry' || d.temp == null || evalT(d.temp, spec) === 'ok';
+  const dateOk = !d.bestBefore || d.bestBefore >= ymd();
+  return {spec, tempOk, dateOk, ok: tempOk && dateOk && d.packOk};
+}
+function viewM1(){
+  const d = drafts.m1 ||= newM1();
+  const a = m1Auto(d);
+  const accepted = d.accepted ?? a.ok;
+  const recent = (isOp() ? S.m1.slice(-15) : S.m1.filter(r => r.date === ymd())).reverse();
+  return topbar('Áruátvétel', 'M1 · minden átvételkor') +
+  `<div class="card"><div class="cols">
+    ${pickField('Beszállító', 'm1sup', d.supplier)}
+    ${pickField('Termék', 'm1prod', d.product)}
+    ${qtyField('m1', d)}
+    <label class="f"><span>Számla / szállítólevél száma</span><input type="text" data-bind="m1.doc" value="${esc(d.doc)}"></label>
+    <label class="f"><span>Min. megőrzési / fogyaszthatósági idő</span><input type="date" data-bind="m1.bestBefore" value="${esc(d.bestBefore)}"></label>
+    <div class="f" style="margin-bottom:14px"><span class="muted" style="font-size:15px;font-weight:700;display:block;margin-bottom:4px">Áru típusa</span>
+      <div class="seg">${[['cold','Hűtött'],['frozen','Fagyasztott'],['dry','Száraz']].map(([k,l]) => `<button data-act="m1type" data-v="${k}" aria-pressed="${d.type===k}">${l}</button>`).join('')}</div></div>
+    ${d.type !== 'dry' ? `<div class="f" style="margin-bottom:14px"><span class="muted" style="font-size:15px;font-weight:700;display:block;margin-bottom:4px">Hőmérséklet (${a.spec.label})</span>
+      <button class="tempbtn ${d.temp==null?'':evalT(d.temp,a.spec)}" data-act="m1temp">${d.temp==null ? '<small>Érintsd meg</small>' : fmt(d.temp)+' °C'}<small>mérés</small></button></div>` : '<div></div>'}
+    <div class="f" style="margin-bottom:14px"><span class="muted" style="font-size:15px;font-weight:700;display:block;margin-bottom:4px">Ép csomagolás</span>
+      <div class="seg"><button data-act="m1pack" data-v="1" aria-pressed="${d.packOk}">Igen</button><button data-act="m1pack" data-v="0" aria-pressed="${!d.packOk}">Nem</button></div></div>
+  </div>
+  <label class="f"><span>Megjegyzés</span><input type="text" data-bind="m1.note" value="${esc(d.note)}"></label>
+  <div class="row" style="justify-content:space-between">
+    <div class="row"><span style="font-weight:700">Elfogadva:</span>
+      <div class="seg" style="min-width:200px"><button data-act="m1acc" data-v="1" aria-pressed="${accepted}">Igen</button><button data-act="m1acc" data-v="0" aria-pressed="${!accepted}">Nem</button></div>
+      ${!a.ok ? `<span class="bad">${!a.tempOk ? 'Hőmérséklet nem megfelelő. ' : ''}${!a.dateOk ? 'Lejárt dátum. ' : ''}${!d.packOk ? 'Sérült csomagolás.' : ''}</span>` : ''}</div>
+    <button class="btn primary" data-act="m1save">Átvétel rögzítése</button></div></div>
+  <h2>${isOp() ? 'Utolsó átvételek' : 'Mai átvételek'}</h2>
+  ${recent.length ? `<table><tr><th>Dátum</th><th>Beszállító</th><th>Termék</th><th>Mennyiség</th><th>Hőm.</th><th>Elfogadva</th><th>Aláírás</th><th></th></tr>
+    ${recent.map(r => `<tr><td>${fmtDate(r.date)} ${r.time}</td><td>${esc(r.supplier)}</td><td>${esc(r.product)}</td><td>${esc(qtyText(r))}</td>
+      <td class="num">${r.type==='dry'?'száraz':valHTML(r,'temp')+' °C'}</td><td class="${r.accepted?'ok':'bad'}">${r.accepted?'Igen':'Nem'}</td><td>${esc(r.who)}</td>
+      <td>${r.type!=='dry' ? `<button class="btn small" data-act="corr" data-log="m1" data-id="${r.id}" data-field="temp">Javítás</button>` : ''}</td></tr>`).join('')}</table>`
+  : `<div class="empty-note">${isOp() ? 'Még nincs rögzített átvétel.' : 'Ma még nincs rögzített átvétel.'}</div>`}`;
+}
+
+/* ---------- M3 sütés ---------- */
+function viewM3(){
+  const date = ymd();
+  const today = S.m3.filter(r => r.date === date).slice().reverse();
+  return topbar('Sütés és melegen tartás', 'M3 · maghőmérséklet ≥ 75 °C, melegen tartás ≥ 63 °C, legfeljebb 3 óra') +
+  `<div class="card"><div style="font-weight:700;margin-bottom:10px">Mit sütöttél? Érintsd meg, és írd be a maghőmérsékletet.</div>
+    ${(() => { const c = S.settings.prodList.filter(p => p.cook);
+      return c.length ? `<div class="chips">${c.map(p => `<button class="chip hot" data-act="cook" data-id="${p.id}">${esc(p.name)}</button>`).join('')}</div>`
+        : '<p class="muted">Nincs „sütjük” jelölésű termék. Az üzemeltető a Beállításokban jelölheti be.</p>'; })()}
+    <p class="muted" style="margin:12px 0 0;font-size:15px">Húspogácsa: minden sütési adagnál. Virsli, kolbász, hurka: az első adagnál, majd óránként. Naponta legalább 3 mérés.</p></div>
+  <h2>Melegen tartás <span class="sub">óránként mérni</span></h2>
+  ${activeHolds().length ? activeHolds().map(holdRow).join('') : '<div class="empty-note">Most nincs melegen tartott étel.</div>'}
+  <h2>Mai mérések <span class="sub">${today.length} db</span></h2>
+  ${today.length ? `<table><tr><th>Idő</th><th>Termék</th><th>Maghőm.</th><th>Melegen tartás</th><th>Lezárva</th><th>Aláírás</th><th></th></tr>
+    ${today.map(r => `<tr><td>${r.time}</td><td>${esc(r.product)}</td><td class="num ${evalT(r.core,LIMITS.cook)}">${valHTML(r,'core')} °C</td>
+      <td>${r.holdStart ? hm(new Date(r.holdStart)) + ' · ' + (r.h||[]).map((_,i) => valHTML(r,'h'+i)).join(' / ') : '–'}</td>
+      <td>${r.closedAt ? `${hm(new Date(r.closedAt))} ${r.closeReason}` : (r.holdStart ? 'folyamatban' : '–')}</td><td>${esc(r.who)}</td>
+      <td><button class="btn small" data-act="corr" data-log="m3" data-id="${r.id}" data-field="core">Javítás</button></td></tr>`).join('')}</table>`
+  : '<div class="empty-note">Ma még nincs mérés.</div>'}`;
+}
+
+/* ---------- M9 felolvasztás ---------- */
+function viewM9(){
+  const d = drafts.m9;
+  const done = S.m9.filter(r => r.end).slice(-10).reverse();
+  return topbar('Felolvasztás', 'M9 · csak hűtőben, 0–5 °C · felhasználás a teljes felolvadástól számított 24 órán belül · újrafagyasztás tilos') +
+  `<div class="card"><div class="cols">
+    ${pickField('Termék', 'm9prod', d.product)}
+    ${qtyField('m9', d)}</div>
+    <button class="btn primary" data-act="thawStart">Felolvasztás indítása a hűtőben</button></div>
+  <h2>Folyamatban</h2>
+  ${activeThaws().length ? activeThaws().map(thawRow).join('') : '<div class="empty-note">Most semmi nem olvad.</div>'}
+  <h2>Lezárt tételek</h2>
+  ${done.length ? `<table><tr><th>Termék</th><th>Kezdés</th><th>Felolvadt</th><th>Felhasználható</th><th>Lezárva</th><th>Aláírás</th></tr>
+    ${done.map(r => `<tr><td>${esc(r.product)} ${esc(qtyText(r))}</td><td>${fmtDT(r.start)}</td><td>${fmtDT(r.thawedAt)}</td><td>${fmtDT(r.useBy)}</td><td>${fmtDT(r.end)} ${r.endReason}</td><td>${esc(r.who)}</td></tr>`).join('')}</table>`
+  : '<div class="empty-note">Még nincs lezárt tétel.</div>'}`;
+}
+
+/* ---------- heti ---------- */
+function dayStats(date){
+  const total = S.settings.units.reduce((n,u) => n + u.slots.length, 0);
+  return {
+    m2: `${Object.keys(S.m2[date] || {}).length}/${total}`,
+    m3: S.m3.filter(r => r.date === date).length,
+    m4: `${Object.keys((S.m4[date] || {}).tasks || {}).length}/${M4_TASKS.length}`,
+    dev: S.m6.filter(x => x.date === date).length,
+  };
+}
+function viewWeek(){
+  const mon = monday(new Date()); mon.setDate(mon.getDate() + weekOffset*7);
+  const days = weekDays(mon), wk = isoWeek(mon), mk = ymd(mon).slice(0,7);
+  const w = S.m4b[wk] || {}, m = S.m4b[mk] || {};
+  const rev = S.review[wk];
+  const r = drafts.review && drafts.review.wk === wk ? drafts.review : (drafts.review = {wk, logs:false, devs:false, note:''});
+  const todayStr = ymd();
+  const label = `${fmtDate(ymd(days[0]))} – ${fmtDate(ymd(days[6]))}`;
+  return topbar('Heti feladatok', `${wk.replace('-W', '. év ')}. hét · ${label}`) +
+  `<div class="row"><button class="btn small" data-act="wk" data-v="-1">‹ Előző hét</button>
+     ${weekOffset ? '<button class="btn small" data-act="wk" data-v="0">Ez a hét</button>' : ''}
+     <button class="btn small" data-act="wk" data-v="1" ${weekOffset>=0?'disabled':''}>Következő hét ›</button></div>
+  <h2>Heti takarítás <span class="sub">M4B</span></h2>
+  <div class="checks">${M4B_WEEKLY.map(([k,l]) => checkBtn('m4b', k, l, w[k], `data-key="${wk}"`)).join('')}</div>
+  <h2>Havi és szükség szerinti feladatok <span class="sub">${mk.replace('-', '. ')}.</span></h2>
+  <div class="checks">${M4B_MONTHLY.map(([k,l]) => checkBtn('m4b', k, l, m[k], `data-key="${mk}"`)).join('')}</div>
+  <h2>A hét naplói egy pillantásra</h2>
+  <table class="daytable"><tr><th>Nap</th><th>Hűtők (M2)</th><th>Maghőm. (M3)</th><th>Takarítás (M4)</th><th>Eltérés (M6)</th></tr>
+   ${days.map(dd => { const ds = ymd(dd); if (ds > todayStr) return ''; const s = dayStats(ds);
+     return `<tr><td>${dd.toLocaleDateString('hu-HU',{weekday:'long'})} ${fmtDate(ds).slice(5)}</td><td>${s.m2}</td><td class="${s.m3 && s.m3<3?'bad':''}">${s.m3}</td><td>${s.m4}</td><td class="${s.dev?'bad':''}">${s.dev}</td></tr>`; }).join('')}</table>
+  <h2>Heti ellenőrzés <span class="sub">az üzemeltető, vagy ha nincs ott, a műszakban dolgozó írja alá</span></h2>
+  ${rev ? `<div class="card" style="border-color:var(--ok);background:var(--ok-bg)"><b>Ellenőrizve: ${fmtDate(rev.date)} · ${esc(rev.who)}</b>
+      ${rev.note ? `<div style="margin-top:6px">${esc(rev.note)}</div>` : ''}
+      ${isOp() ? `<div style="margin-top:10px"><button class="btn small" data-act="revUndo" data-key="${wk}">Visszavonás</button></div>` : ''}</div>`
+  : `<div class="card"><div class="checks" style="margin-bottom:14px">
+      ${checkBtn('revCheck', 'logs', 'A heti naplókat átnéztem', r.logs ? {who:S.who} : null)}
+      ${checkBtn('revCheck', 'devs', 'A helyesbítő intézkedéseket értékeltem', r.devs ? {who:S.who} : null)}</div>
+      <label class="f"><span>Megjegyzés</span><input type="text" data-bind="review.note" value="${esc(r.note)}"></label>
+      <button class="btn primary" data-act="revSave" data-key="${wk}" ${r.logs && r.devs ? '' : 'disabled'}>Ellenőrzés aláírása (${esc(S.who || '?')})</button></div>`}`;
+}
+
+/* ---------- M6 eltérések ---------- */
+function viewM6(){
+  const list = S.m6.slice().sort((a,b) => (!a.immediate - !b.immediate) * -1 || b.ts.localeCompare(a.ts));
+  return topbar('Eltérések, helyesbítő intézkedések', 'M6 · határérték-túllépés, selejtezés, berendezéshiba, panasz, kártevő') +
+  `<button class="btn primary" data-act="devNew">Új eltérés rögzítése</button>
+  <h2>Rögzített eltérések</h2>
+  ${list.length ? `<table><tr><th>Dátum</th><th>Eltérés</th><th>Termék</th><th>Azonnali intézkedés</th><th>Aláírás</th><th></th></tr>
+   ${list.map(d => `<tr><td>${fmtDT(d.ts)}</td><td>${esc(d.issue)}</td><td>${esc(d.product)}</td>
+     <td class="${d.immediate?'':'bad'}">${d.erroneous ? '<span class="tag">Téves bevitel</span><br>' : ''}${d.immediate ? esc(d.immediate) : 'Hiányzik'}</td><td>${esc(d.who)}</td>
+     <td><button class="btn small" data-act="devEdit" data-id="${d.id}">${d.immediate ? 'Szerkesztés' : 'Kitöltés'}</button></td></tr>`).join('')}</table>`
+  : '<div class="empty-note">Nincs rögzített eltérés.</div>'}`;
+}
+
+/* ---------- export ---------- */
+function viewExport(){
+  return topbar('Excel és mentés') +
+  `<div class="card"><h3 style="margin:0 0 12px">Havi Excel napló</h3>
+    <p class="muted" style="margin-top:0">Egy fájlban, külön lapon minden napló (M1, M2, M3, M4, M4B, M6, M9 és a heti ellenőrzés). Ellenőrzéskor ezt lehet bemutatni vagy kinyomtatni. Legalább 2 évig meg kell őrizni.</p>
+    <div class="row"><input type="month" id="expMonth" value="${ymd().slice(0,7)}" style="max-width:240px">
+      <button class="btn primary" data-act="export">Excel letöltése</button></div>
+    <p class="muted" style="margin-bottom:0">Utolsó Excel mentés: ${S.lastExport ? fmtDate(S.lastExport) : 'még nem volt'}. Az első letöltéshez internet kell.</p></div>
+  ${isOp() ? `<div class="card" style="margin-top:16px"><h3 style="margin:0 0 12px">Biztonsági mentés</h3>
+    <p class="muted" style="margin-top:0">Az adatok ennek a táblagépnek a böngészőjében vannak. A biztonsági mentéssel áttehetők másik eszközre, vagy visszaállíthatók, ha a böngésző adatai törlődnek.</p>
+    <div class="row"><button class="btn" data-act="backup">Mentés letöltése</button><button class="btn" data-act="restore">Visszaállítás fájlból</button></div></div>`
+  : '<p class="muted">A biztonsági mentés és a visszaállítás az üzemeltetői belépés után érhető el.</p>'}`;
+}
+
+/* ---------- admin ---------- */
+function viewAdmin(){
+  return topbar('Admin') +
+  `<div class="card"><h3 style="margin:0 0 12px">Üzemeltetői kód</h3>
+    <p class="muted" style="margin-top:0">${S.opCode ? 'Van érvényes üzemeltetői kód. Új kód generálásakor a régi azonnal érvénytelen lesz.' : 'Még nincs üzemeltetői kód, így az üzemeltető nem tud belépni.'}</p>
+    <button class="btn primary" data-act="genCode">${S.opCode ? 'Új kód generálása' : 'Kód generálása'}</button></div>
+  <div class="card" style="margin-top:16px"><h3 style="margin:0 0 12px">Alaphelyzet</h3>
+    <p class="muted" style="margin-top:0">Minden napló, beállítás és dolgozó törlése <b>erről a készülékről</b>, és a készülék leválasztása a szinkronról. A Google Táblázatban lévő adatok megmaradnak; újrapárosításkor visszatöltődnek.</p>
+    <button class="btn danger" data-act="resetAll">Minden adat törlése</button></div>`;
+}
+
+/* ---------- beállítások ---------- */
+function syncCardHTML(){
+  if (!SY.url) return `<h2>Szinkronizálás <span class="sub">Google Táblázat</span></h2>
+    <div class="card"><p class="muted" style="margin-top:0">Párosítsd ezt a készüléket a Google Táblázattal. A webcímet és a kulcsot a beállítási útmutató szerint a Google-szkript adja.</p>
+      <label class="f"><span>A szkript webcíme (…/exec)</span><input type="text" id="syncUrl" autocomplete="off" inputmode="url"></label>
+      <label class="f"><span>Kulcs</span><input type="text" id="syncToken" autocomplete="off"></label>
+      <button class="btn primary" data-act="syncPair">Párosítás</button></div>`;
+  const n = pendingCount();
+  return `<h2>Szinkronizálás <span class="sub">Google Táblázat</span></h2>
+    <div class="card"><p style="margin-top:0"><b>Párosítva.</b> Utolsó sikeres szinkron: ${SY.last ? fmtDT(new Date(SY.last).toISOString()) : 'még nem volt'}.
+      ${n ? `${n} változás vár feltöltésre.` : 'Minden fent van.'}${SY.err ? `<br><span class="bad">Hiba: ${esc(SY.err)}</span>` : ''}</p>
+      <div class="row"><button class="btn primary" data-act="syncNow">Szinkron most</button>
+        <button class="btn" data-act="syncQR">Másik készülék párosítása</button>
+        <button class="btn" data-act="syncUnpair">Leválasztás</button></div></div>`;
+}
+function viewSettings(){
+  const st = S.settings;
+  return topbar('Beállítások') + syncCardHTML() +
+  `<h2>Alapadatok</h2><div class="card"><label class="f"><span>Vállalkozás neve (az Excel fejlécébe kerül)</span><input type="text" data-set="business" value="${esc(st.business)}"></label>
+    <label class="f"><span>Dolgozók (soronként egy név)</span><textarea data-set="workers">${esc(st.workers.join('\n'))}</textarea></label></div>
+  <h2>Beszállítók <span class="sub">M7 · csak regisztrált élelmiszer-vállalkozótól</span></h2>
+  <div class="card">${st.supList.length ? st.supList.slice().sort((a, b) => a.name.localeCompare(b.name, 'hu')).map(s => {
+      const n = st.prodList.filter(p => p.suppliers.includes(s.id)).length;
+      return `<div class="lrow"><div><b>${esc(s.name)}</b><div class="muted" style="font-size:15px">${[s.felir && `FELIR: ${s.felir}`, s.contact, `${n} termék`].filter(Boolean).map(esc).join(' · ')}</div></div>
+        <button class="btn small" data-act="supEdit" data-id="${s.id}">Szerkesztés</button><button class="btn small" data-act="supDel" data-id="${s.id}">Törlés</button></div>`; }).join('')
+    : '<div class="empty-note">Még nincs beszállító.</div>'}
+    <button class="btn small" data-act="supAdd" style="margin-top:12px">Új beszállító</button></div>
+  <h2>Termékek <span class="sub">az áruátvétel, a felolvasztás és a sütés innen választ</span></h2>
+  <div class="card">${st.prodList.length ? st.prodList.slice().sort((a, b) => a.name.localeCompare(b.name, 'hu')).map(p => `<div class="lrow">
+      <div><b>${esc(p.name)}</b> ${p.thaw ? '<span class="tag">Felolvasztandó</span>' : ''} ${p.cook ? '<span class="tag">Sütjük</span>' : ''}
+        <div class="muted" style="font-size:15px">${STORAGE[p.storage]} · ${p.unit || 'kg'} · ${p.suppliers.map(id => findSup(id)?.name).filter(Boolean).map(esc).join(', ') || 'nincs beszállító megadva'}</div></div>
+      <button class="btn small" data-act="prodEdit" data-id="${p.id}">Szerkesztés</button><button class="btn small" data-act="prodDel" data-id="${p.id}">Törlés</button></div>`).join('')
+    : '<div class="empty-note">Még nincs termék.</div>'}
+    <button class="btn small" data-act="prodAdd" style="margin-top:12px">Új termék</button></div>
+  <h2>Hűtők és fagyasztók</h2>
+  <div class="card">
+   <div class="ugrid uhead"><span>Megnevezés</span><span>Hűtő / fagyasztó</span><span>Mérési időpontok</span><span></span></div>
+   ${unitDraft ? unitDraft.map((u,i) => `<div class="ugrid">
+     <input type="text" data-ud="${i}" data-f="name" value="${esc(u.name)}" aria-label="Megnevezés">
+     <select data-ud="${i}" data-f="kind" aria-label="Hűtő vagy fagyasztó"><option value="cold" ${u.kind==='cold'?'selected':''}>Hűtő (0–5 °C)</option><option value="frozen" ${u.kind==='frozen'?'selected':''}>Fagyasztó (≤ −18 °C)</option></select>
+     <select data-ud="${i}" data-f="slots" aria-label="Mérési időpontok"><option value="reggel,este" ${u.slots[0]==='reggel'?'selected':''}>reggel + este</option><option value="nyitáskor,napközben" ${u.slots[0]==='nyitáskor'?'selected':''}>nyitáskor + napközben</option></select>
+     <button class="btn small" data-act="udDel" data-i="${i}" aria-label="${esc(u.name)} törlése">Törlés</button></div>`).join('')
+   : st.units.map(u => `<div class="ugrid uro"><span><b>${esc(u.name)}</b></span><span>${u.kind==='frozen' ? 'Fagyasztó (≤ −18 °C)' : 'Hűtő (0–5 °C)'}</span><span>${u.slots.join(' + ')}</span><span></span></div>`).join('')}
+   <div class="row" style="margin-top:14px">${unitDraft
+     ? `<button class="btn small" data-act="udAdd">Új hűtő hozzáadása</button><span style="flex:1"></span><button class="btn" data-act="udCancel">Mégse</button><button class="btn primary" data-act="udSave">Mentés</button>`
+     : `<button class="btn" data-act="udEdit">Szerkesztés</button>`}</div></div>`;
+}
+
+const VIEWS = {today: viewToday, m1: viewM1, m3: viewM3, m9: viewM9, week: viewWeek, m6: viewM6, export: viewExport, settings: viewSettings, admin: viewAdmin};
+
+/* ---------- modálok ---------- */
+function renderModal(){
+  const m = $('#modal');
+  if (!modal) { m.hidden = true; m.innerHTML = ''; return; }
+  m.innerHTML = modal(); m.hidden = false;
+}
+function closeModal(){ modal = null; padState = null; pinState = null; pick = null; drafts.item = null; render(); }
+
+function openWho(then){
+  modal = () => `<div class="sheet"><h3>Ki dolgozik most?</h3><p class="lim">Minden bejegyzés az ő nevével lesz aláírva.</p>
+    <div class="chips">${S.settings.workers.map((w,i) => `<button class="chip" data-act="setWho" data-i="${i}" aria-pressed="${S.who===w}">${esc(w)}</button>`).join('')}</div>
+    <label class="f" style="margin-top:18px"><span>Nincs a listán (például alkalmi munkás)? Írd be a neved:</span>
+      <div class="row" style="flex-wrap:nowrap"><input type="text" id="newWho" autocomplete="off"><button class="btn primary" data-act="addWho">Ez vagyok</button></div></label>
+    ${isOp() ? '<p class="muted" style="font-size:15px;margin:0">Másik dolgozó kiválasztásakor az üzemeltetői mód kijelentkezik.</p>' : ''}
+    ${S.who ? '<div class="foot"><button class="btn" data-act="close">Mégse</button></div>' : ''}</div>`;
+  render();
+}
+
+let pinState = null;       // kódos belépés: {s}
+function openLogin(){ pinState = {s: ''}; modal = pinView; render(); }
+function pinView(){
+  return `<div class="sheet"><h3>${pinState.onOk ? 'Üzemeltetői jóváhagyás' : 'Üzemeltetői belépés'}</h3><p class="lim">Írd be a 4 jegyű ${pinState.onOk ? 'üzemeltetői ' : ''}kódot.</p>
+    <div class="pin" aria-label="${pinState.s.length} számjegy beírva">${[0,1,2,3].map(i => `<span class="${i < pinState.s.length ? 'on' : ''}"></span>`).join('')}</div>
+    <div class="keys">${['1','2','3','4','5','6','7','8','9'].map(k => `<button data-act="pinKey" data-k="${k}">${k}</button>`).join('')}
+      <button data-act="close" style="font-size:20px">Mégse</button><button data-act="pinKey" data-k="0">0</button><button data-act="pinKey" data-k="⌫" aria-label="Törlés">⌫</button></div></div>`;
+}
+function pinKey(k){
+  if (k === '⌫') pinState.s = pinState.s.slice(0, -1);
+  else if (pinState.s.length < 4) pinState.s += k;
+  if (pinState.s.length === 4) {
+    const h = codeHash(pinState.s), onOk = pinState.onOk; pinState = null; modal = null;
+    if (onOk) {
+      if (h === ADMIN_HASH || (S.opCode && h === S.opCode)) { onOk(); return render(); }
+      render(); return toast('Hibás kód.', true);
+    }
+    if (h === ADMIN_HASH) { setRole('admin'); view = 'admin'; render(); return toast('Admin mód'); }
+    if (S.opCode && h === S.opCode) { setRole('op'); render(); return toast('Üzemeltetői mód'); }
+    render(); return toast(S.opCode ? 'Hibás kód.' : 'Hibás kód. Üzemeltetői kódot az admin tud generálni.', true);
+  }
+  renderModal();
+}
+
+function openPad({title, spec, value, onDone}){
+  if (needWho()) return;
+  padState = {s: value != null ? String(value).replace('.', ',') : (spec.hi != null && spec.hi < 0 ? '-' : ''), title, spec, onDone};
+  modal = padView; render();
+}
+const padVal = () => { const s = padState.s.replace(',', '.'); return /\d/.test(s) ? parseFloat(s) : null; };
+function padView(){
+  const {spec, title} = padState, v = padVal();
+  const st = v == null ? '' : evalT(v, spec);
+  const [mn, mx] = spec.scale, pct = x => Math.min(100, Math.max(0, (x - mn) / (mx - mn) * 100));
+  const zl = pct(spec.lo ?? mn), zr = pct(spec.hi ?? mx);
+  return `<div class="sheet"><h3>${esc(title)}</h3><div class="lim">Határérték: ${spec.label}</div>
+    <div class="pad-display ${st}" aria-live="polite">${padState.s ? esc(padState.s.replace('-', '−')) : '—'}<span>°C</span></div>
+    <div class="gauge" aria-hidden="true"><div class="zone" style="left:${zl}%;width:${zr-zl}%"></div>${v != null ? `<div class="mark" style="left:${pct(v)}%"></div>` : ''}</div>
+    <div class="gauge-labels"><span>${fmt(mn).replace(',0','')}</span><span>${fmt(mx).replace(',0','')} °C</span></div>
+    <div class="keys">${['7','8','9','4','5','6','1','2','3','±','0',','].map(k => `<button data-act="key" data-k="${k}">${k}</button>`).join('')}
+      <button data-act="key" data-k="⌫" aria-label="Törlés">⌫</button><button class="wide go" data-act="padOk">Rögzítés</button></div>
+    <div class="foot"><button class="btn" data-act="close">Mégse</button></div></div>`;
+}
+function padKey(k){
+  let s = padState.s;
+  if (k === '⌫') s = s.slice(0, -1);
+  else if (k === '±') s = s.startsWith('-') ? s.slice(1) : '-' + s;
+  else if (k === ',') { if (!s.includes(',')) s = (/\d$/.test(s) ? s : s + '0') + ','; }
+  else { const [i, dec] = s.replace('-', '').split(','); if (dec != null ? dec.length < 1 : i.length < 3) s += k; }
+  padState.s = s; renderModal();
+}
+function padOk(){
+  const v = padVal();
+  if (v == null) return toast('Írj be egy hőmérsékletet.', true);
+  const cb = padState.onDone; modal = null; padState = null; cb(v); render();
+}
+
+let confirmCb = null;
+function askConfirm(title, text, yesLabel, onYes){
+  confirmCb = onYes;
+  modal = () => `<div class="sheet"><h3>${esc(title)}</h3><p class="lim">${esc(text)}</p>
+    <div class="foot"><button class="btn" data-act="close">Mégse</button><button class="btn danger" data-act="confirmYes">${esc(yesLabel)}</button></div></div>`;
+  render();
+}
+
+/* ---------- kiválasztó listából (gépelésre szűkül, a legutóbb használtak elöl) ---------- */
+let pick = null;   // {title, hint, kind:'sup'|'prod', items:[{id,label,sub}], onPick(id), onNew(q), q}
+function openPicker(p){ pick = {...p, q: ''}; modal = pickerView; render(); }
+function pickItems(){
+  const q = pick.q.trim().toLowerCase(), rec = S.recent[pick.kind] || {};
+  return pick.items.filter(i => !q || i.label.toLowerCase().includes(q))
+    .sort((a, b) => (rec[b.id] || 0) - (rec[a.id] || 0) || a.label.localeCompare(b.label, 'hu'));
+}
+function pickListHTML(){
+  const it = pickItems();
+  return it.length ? `<div class="chips">${it.map(i => `<button class="chip pickc" data-act="pickOne" data-id="${i.id}">${esc(i.label)}${i.sub ? `<small>${esc(i.sub)}</small>` : ''}</button>`).join('')}</div>`
+    : `<div class="empty-note">${pick.q ? `Nincs találat erre: „${esc(pick.q)}”.` : 'A lista még üres.'}</div>`;
+}
+function pickerView(){
+  return `<div class="sheet wide"><h3>${esc(pick.title)}</h3>${pick.hint ? `<p class="lim">${esc(pick.hint)}</p>` : ''}
+    <input type="text" id="pickQ" placeholder="Keresés: kezdd el gépelni…" value="${esc(pick.q)}" autocomplete="off" style="margin:4px 0 14px">
+    <div id="pickList">${pickListHTML()}</div>
+    <div class="foot">${pick.onNew ? `<button class="btn" data-act="pickNew">Új felvétele${isOp() ? '' : ' (üzemeltetői kóddal)'}</button>` : ''}
+      <button class="btn" data-act="close">Mégse</button></div></div>`;
+}
+// üzemeltetői jog kell: belépve azonnal, különben egyszeri kódkérés (nem lép be üzemeltetői módba)
+function requireOp(fn){ if (isOp()) return fn(); pinState = {s: '', onOk: fn}; modal = pinView; render(); }
+
+/* ---------- beszállító / termék űrlap ---------- */
+function openItemForm(type, data = {}, after = null){
+  drafts.item = type === 'sup'
+    ? {type, id: data.id, name: data.name || '', address: data.address || '', felir: data.felir || '', contact: data.contact || '', after}
+    : {type, id: data.id, name: data.name || '', storage: data.storage || 'cold', unit: data.unit || 'kg', suppliers: [...(data.suppliers || [])], thaw: !!data.thaw, cook: !!data.cook, after};
+  modal = itemFormView; render();
+}
+function itemFormView(){
+  const x = drafts.item, isNew = !x.id;
+  if (x.type === 'sup') return `<div class="sheet wide"><h3>${isNew ? 'Új beszállító' : 'Beszállító szerkesztése'}</h3>
+    <p class="lim">Csak regisztrált élelmiszer-vállalkozótól lehet beszerezni (M7).</p>
+    <label class="f"><span>Beszállító neve</span><input type="text" data-bind="item.name" value="${esc(x.name)}"></label>
+    <div class="cols"><label class="f"><span>Nyilvántartási szám / FELIR</span><input type="text" data-bind="item.felir" value="${esc(x.felir)}"></label>
+      <label class="f"><span>Kapcsolattartó, telefon</span><input type="text" data-bind="item.contact" value="${esc(x.contact)}"></label></div>
+    <label class="f"><span>Cím</span><input type="text" data-bind="item.address" value="${esc(x.address)}"></label>
+    <div class="foot"><button class="btn" data-act="close">Mégse</button><button class="btn primary" data-act="itemSave">Mentés</button></div></div>`;
+  const sups = S.settings.supList;
+  return `<div class="sheet wide"><h3>${isNew ? 'Új termék' : 'Termék szerkesztése'}</h3>
+    <label class="f"><span>Termék neve</span><input type="text" data-bind="item.name" value="${esc(x.name)}"></label>
+    <div class="f" style="margin-bottom:14px"><span class="muted" style="font-size:15px;font-weight:700;display:block;margin-bottom:4px">Tárolás</span>
+      <div class="seg">${Object.entries(STORAGE).map(([k, l]) => `<button data-act="itemStorage" data-v="${k}" aria-pressed="${x.storage === k}">${l}</button>`).join('')}</div></div>
+    <div class="f" style="margin-bottom:14px"><span class="muted" style="font-size:15px;font-weight:700;display:block;margin-bottom:4px">Szokásos mennyiségi egység (átvételkor magától beáll)</span>
+      <div class="seg">${UNITS.map(u => `<button data-act="itemUnit" data-v="${u}" aria-pressed="${x.unit === u}">${u}</button>`).join('')}</div></div>
+    <div class="checks" style="margin-bottom:14px">
+      ${checkBtn('itemFlag', 'thaw', 'Felolvasztandó (megjelenik a felolvasztásnál)', x.thaw ? {who: ''} : null)}
+      ${checkBtn('itemFlag', 'cook', 'Sütjük (maghőmérséklet mérés)', x.cook ? {who: ''} : null)}</div>
+    <div class="f" style="margin-bottom:8px"><span class="muted" style="font-size:15px;font-weight:700">Kitől jön? (több is lehet)</span></div>
+    ${sups.length ? `<div class="chips">${sups.map(s => `<button class="chip" data-act="itemSup" data-id="${s.id}" aria-pressed="${x.suppliers.includes(s.id)}">${esc(s.name)}</button>`).join('')}</div>`
+      : '<p class="muted" style="margin:0">Még nincs beszállító a listán.</p>'}
+    <div class="foot"><button class="btn" data-act="close">Mégse</button><button class="btn primary" data-act="itemSave">Mentés</button></div></div>`;
+}
+function saveItem(){
+  const x = drafts.item, name = x.name.trim();
+  if (!name) return toast('Add meg a nevet.', true);
+  const list = x.type === 'sup' ? S.settings.supList : S.settings.prodList;
+  if (list.some(i => i.id !== x.id && i.name.toLowerCase() === name.toLowerCase())) return toast('Ilyen nevű már van a listán.', true);
+  let item = x.id && list.find(i => i.id === x.id);
+  if (!item) { item = {id: uid()}; list.push(item); }
+  if (x.type === 'sup') Object.assign(item, {name, address: x.address.trim(), felir: x.felir.trim(), contact: x.contact.trim()});
+  else Object.assign(item, {name, storage: x.storage, unit: x.unit, suppliers: x.suppliers, thaw: x.thaw, cook: x.cook});
+  const after = x.after; drafts.item = null; modal = null; save();
+  toast(`${name} mentve`);
+  if (after) after(item.id); render();
+}
+function useRecent(kind, id){ (S.recent[kind] ||= {})[id] = Date.now(); }
+
+/* eltérés: létrehozza az M6 bejegyzést és megnyitja kitöltésre */
+function raiseDev({issue, product = '', kind = 'other', source = '', ref = null}){
+  const d = {id: uid(), ts: new Date().toISOString(), date: ymd(), issue, product, immediate: '', cause: '', who: S.who, source, kind, ref};
+  S.m6.push(d); save(); openDev(d.id);
+}
+
+/* ---------- mérésre mutató hivatkozás (javításhoz, kontrollméréshez) ---------- */
+// ref: {log:'m2', date, key, field:'v'|'rc'} | {log:'m1', id, field:'temp'} | {log:'m3', id, field:'core'|'h0'|'h1'|'h2'}
+function refTarget(ref){
+  if (!ref) return null;
+  if (ref.log === 'm2') {
+    const rec = (S.m2[ref.date] || {})[ref.key]; if (!rec) return null;
+    const [uid_, ...sl] = ref.key.split('_'), u = findUnit(uid_), slot = sl.join('_');
+    return {rec, spec: LIMITS[u ? u.kind : 'cold'], kind: u ? u.kind : 'cold',
+      label: `${u ? u.name : 'Hűtő'} (${slot})${ref.field === 'rc' ? ', kontrollmérés' : ''}`};
+  }
+  if (ref.log === 'm1') {
+    const rec = S.m1.find(r => r.id === ref.id); if (!rec) return null;
+    return {rec, spec: rec.type === 'frozen' ? LIMITS.recvFrozen : LIMITS.recvCold, kind: 'recv', label: `Áruátvétel: ${rec.product}`};
+  }
+  if (ref.log === 'm3') {
+    const rec = S.m3.find(r => r.id === ref.id); if (!rec) return null;
+    const core = ref.field === 'core';
+    return {rec, spec: core ? LIMITS.cook : LIMITS.hold, kind: core ? 'cook' : 'hold',
+      label: core ? `${rec.product}: maghőmérséklet` : `${rec.product}: melegen tartás ${+ref.field.slice(1) + 1}. óra`};
+  }
+  return null;
+}
+const getF = (rec, f) => f === 'rc' ? rec.recheck?.v : /^h\d$/.test(f) ? rec.h[+f.slice(1)] : rec[f];
+const setF = (rec, f, v) => { if (f === 'rc') rec.recheck.v = v; else if (/^h\d$/.test(f)) rec.h[+f.slice(1)] = v; else rec[f] = v; };
+const sameRef = (a, b) => a && b && ['log','date','key','id','field'].every(k => (a[k] ?? '') === (b[k] ?? ''));
+const firstCorr = (rec, f) => (rec.corrs || []).find(c => c.field === f);
+// HTML: javított érték esetén az eredeti áthúzva
+function valHTML(rec, f){
+  const c = firstCorr(rec, f), v = getF(rec, f);
+  return c ? `<s>${fmt(c.from)}</s> ${fmt(v)}` : fmt(v);
+}
+function correct(ref){
+  if (needWho()) return;
+  const t = refTarget(ref); if (!t) return toast('A mérés nem található.', true);
+  const info = entryInfo(ref);
+  if (!canFixEntry(info.who, info.ts)) { render(); return denyFix(); }
+  const from = getF(t.rec, ref.field);
+  openPad({title: `${t.label}: helyes érték`, spec: t.spec, onDone: v => {
+    setF(t.rec, ref.field, v);
+    (t.rec.corrs ||= []).push({field: ref.field, from, to: v, at: new Date().toISOString(), who: S.who});
+    const note = `Téves bevitel, javítva: ${fmt(from)} → ${fmt(v)} °C (${fmtDT(new Date().toISOString())}, ${S.who})`;
+    S.m6.filter(d => sameRef(d.ref, ref) && !d.erroneous).forEach(d => {
+      d.erroneous = true; d.immediate = d.immediate ? `${d.immediate}; ${note}` : note;
+    });
+    // ha a helyes érték rendben van, a függő kontrollmérés okafogyott
+    if (ref.field === 'v' && t.rec.recheck?.v == null && evalT(v, t.spec) === 'ok') delete t.rec.recheck;
+    save();
+    if (evalT(v, t.spec) === 'bad') raiseDev({issue: `${t.label}: ${fmt(v)} °C (javítva ${fmt(from)} °C-ról), a határérték ${t.spec.label}`, kind: t.kind, ref, source: devSource(ref)});
+    else toast('Javítva. Az eredeti érték áthúzva megmarad.');
+  }});
+}
+const devSource = ref => ref.log === 'm2' ? `m2:${ref.date}:${ref.key}` : `${ref.log}:${ref.id}`;
+
+/* kontrollmérések (hűtő eltérés után 30 perccel) */
+function pendingRechecks(){
+  const out = [];
+  Object.entries(S.m2).forEach(([date, day]) => Object.entries(day).forEach(([key, rec]) => {
+    if (rec.recheck && rec.recheck.v == null) out.push({date, key, rec, due: new Date(rec.recheck.due)});
+  }));
+  return out.sort((a, b) => a.due - b.due);
+}
+const alerted = new Set();
+let actx;
+document.addEventListener('pointerdown', () => { try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {} });
+function beep(){
+  if (!actx) return;
+  [0, .35, .7].forEach(t => { const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = 880; g.gain.value = .25; o.connect(g).connect(actx.destination); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + .2); });
+}
+function checkDue(){
+  pendingRechecks().filter(p => p.due <= new Date() && !alerted.has(p.date + p.key)).forEach(p => {
+    alerted.add(p.date + p.key);
+    try { navigator.vibrate?.([400, 200, 400, 200, 400]); } catch {}
+    beep(); toast(`Kontrollmérés esedékes: ${refTarget({log:'m2', date:p.date, key:p.key, field:'v'}).label}`);
+    if (!modal) render();
+  });
+}
+
+function openDev(id, isNew){
+  const d = S.m6.find(x => x.id === id);
+  drafts.dev = {...d, isNew, wantRecheck: false};
+  modal = () => { const x = drafts.dev; const canRecheck = x.ref?.log === 'm2' && x.ref.field === 'v';
+    return `<div class="sheet wide"><h3>Helyesbítő intézkedés (M6)</h3>
+    ${x.isNew ? `<label class="f"><span>Észlelt hiba / eltérés</span><input type="text" data-bind="dev.issue" value="${esc(x.issue)}"></label>`
+      : `<div class="alert" style="margin:8px 0 14px">${esc(x.issue)}</div>`}
+    ${x.ref && !x.erroneous ? `<div class="row" style="margin-bottom:14px"><span class="muted">Elütötted a számot?</span><button class="btn small" data-act="devWrong">Téves bevitel, javítom</button></div>` : ''}
+    <label class="f"><span>Érintett termék, mennyiség</span><input type="text" data-bind="dev.product" value="${esc(x.product)}"></label>
+    <div class="f" style="margin-bottom:8px"><span class="muted" style="font-size:15px;font-weight:700">Azonnali intézkedés: válassz, vagy írd be</span></div>
+    <div class="chips" style="margin-bottom:10px">${(ACTIONS[x.kind] || ACTIONS.other).map((a,i) => `<button class="chip" data-act="devChip" data-i="${i}" aria-pressed="${x.immediate===a}">${esc(a)}</button>`).join('')}</div>
+    <label class="f"><textarea data-bind="dev.immediate" aria-label="Azonnali intézkedés">${esc(x.immediate)}</textarea></label>
+    ${canRecheck ? `<div class="checks" style="margin-bottom:14px">${checkBtn('devRecheck', 'r', 'Kontrollmérés 30 perc múlva (az app hanggal és rezgéssel jelez)', x.wantRecheck ? {who: S.who} : null)}</div>` : ''}
+    <label class="f"><span>Ok és megelőző intézkedés (ráér később is)</span><input type="text" data-bind="dev.cause" value="${esc(x.cause)}"></label>
+    <div class="foot">${x.isNew ? '<button class="btn" data-act="devCancel">Mégse</button>' : '<button class="btn" data-act="close">Később töltöm ki</button>'}
+      <button class="btn primary" data-act="devSave">Intézkedés mentése</button></div></div>`; };
+  render();
+}
+
+function m9SetProd(id){ const p = findProd(id); Object.assign(drafts.m9, {productId: id, product: p.name, unit: p.unit || drafts.m9.unit}); }
+// áruátvétel: termék kiválasztása -> típus a terméklistából; a beszállítót a termékhez megjegyzi
+function m1SetProd(id){
+  const x = drafts.m1, p = findProd(id);
+  Object.assign(x, {productId: id, product: p.name, type: p.storage, unit: p.unit || x.unit, temp: null, accepted: null});
+  if (x.supplierId && !p.suppliers.includes(x.supplierId)) { p.suppliers.push(x.supplierId); save(); }
+}
+
+function switchWho(name){
+  const changed = S.who !== name;
+  S.who = name;
+  if (changed && isOp()) setRole('worker');
+  save(); closeModal(); toast(`Szia, ${name}!`);
+}
+
+/* ---------- műveletek ---------- */
+const findUnit = id => S.settings.units.find(u => u.id === id);
+const A = {
+  go: d => { view = d.v; window.scrollTo(0, 0); render(); },
+  close: () => closeModal(),
+  pickWho: () => openWho(),
+  setWho: d => switchWho(S.settings.workers[+d.i]),
+  addWho: () => {
+    const name = $('#newWho').value.trim(); if (!name) return toast('Írd be a neved.', true);
+    if (!S.settings.workers.includes(name)) S.settings.workers.push(name);
+    switchWho(name);
+  },
+  pickOne: d => { useRecent(pick.kind, d.id); const cb = pick.onPick; pick = null; modal = null; save(); cb(d.id); render(); },
+  pickNew: () => { const q = pick.q.trim(), fn = pick.onNew; requireOp(() => fn(q)); },
+  itemSave: () => saveItem(),
+  itemStorage: d => { drafts.item.storage = d.v; renderModal(); },
+  itemUnit: d => { drafts.item.unit = d.v; renderModal(); },
+  setUnit: d => { drafts[d.o].unit = d.v; render(); },
+  itemFlag: d => { drafts.item[d.k] = !drafts.item[d.k]; renderModal(); },
+  itemSup: d => { const s = drafts.item.suppliers, i = s.indexOf(d.id); i < 0 ? s.push(d.id) : s.splice(i, 1); renderModal(); },
+  supAdd: () => isOp() && openItemForm('sup'),
+  prodAdd: () => isOp() && openItemForm('prod'),
+  supEdit: d => isOp() && openItemForm('sup', findSup(d.id)),
+  prodEdit: d => isOp() && openItemForm('prod', findProd(d.id)),
+  supDel: d => { if (!isOp()) return; const s = findSup(d.id);
+    askConfirm(`Törlöd: ${s.name}?`, 'Lekerül a beszállítói listáról. A korábbi átvételek megmaradnak a naplóban.', 'Törlés', () => {
+      S.settings.supList = S.settings.supList.filter(x => x.id !== d.id);
+      S.settings.prodList.forEach(p => p.suppliers = p.suppliers.filter(x => x !== d.id)); save(); }); },
+  prodDel: d => { if (!isOp()) return; const p = findProd(d.id);
+    askConfirm(`Törlöd: ${p.name}?`, 'Lekerül a terméklistáról. A korábbi bejegyzések megmaradnak a naplóban.', 'Törlés', () => {
+      S.settings.prodList = S.settings.prodList.filter(x => x.id !== d.id); save(); }); },
+
+  m1sup: () => {
+    const x = drafts.m1;
+    openPicker({title: 'Beszállító', kind: 'sup',
+      hint: S.settings.supList.length ? '' : 'Még nincs beszállító a listán. Vedd fel az „Új felvétele” gombbal.',
+      items: S.settings.supList.map(s => ({id: s.id, label: s.name, sub: s.felir ? `FELIR: ${s.felir}` : ''})),
+      onPick: id => { const s = findSup(id); x.supplierId = id; x.supplier = s.name;
+        const p = findProd(x.productId); if (p && p.suppliers.length && !p.suppliers.includes(id)) Object.assign(x, {productId: null, product: ''}); },
+      onNew: q => openItemForm('sup', {name: q}, id => { x.supplierId = id; x.supplier = findSup(id).name; useRecent('sup', id); }),
+    });
+  },
+  m1prod: () => {
+    const x = drafts.m1, all = S.settings.prodList;
+    const own = x.supplierId ? all.filter(p => p.suppliers.includes(x.supplierId)) : [];
+    const list = own.length ? own : all;
+    openPicker({title: 'Termék', kind: 'prod',
+      hint: !x.supplierId ? 'Tipp: előbb a beszállítót válaszd, akkor csak az ő termékei jönnek fel.'
+        : own.length ? `${x.supplier} termékei` : `${x.supplier} beszállítónál még nincs termék megadva, ezért az összes termék látszik. A választott termékhez az app megjegyzi ezt a beszállítót.`,
+      items: list.map(p => ({id: p.id, label: p.name, sub: STORAGE[p.storage]})),
+      onPick: id => m1SetProd(id),
+      onNew: q => openItemForm('prod', {name: q, suppliers: x.supplierId ? [x.supplierId] : []}, id => { useRecent('prod', id); m1SetProd(id); }),
+    });
+  },
+  m9prod: () => {
+    const all = S.settings.prodList, th = all.filter(p => p.thaw), list = th.length ? th : all;
+    openPicker({title: 'Mit olvasztasz fel?', kind: 'prod',
+      hint: th.length ? '' : 'Még nincs „felolvasztandó” jelölésű termék, ezért az összes látszik.',
+      items: list.map(p => ({id: p.id, label: p.name, sub: STORAGE[p.storage]})),
+      onPick: id => m9SetProd(id),
+      onNew: q => openItemForm('prod', {name: q, storage: 'frozen', thaw: true}, id => { useRecent('prod', id); m9SetProd(id); }),
+    });
+  },
+  login: () => openLogin(),
+  syncNow: () => { if (!SY.url) return; if (!navigator.onLine) return toast('Nincs internet. A változások a készüléken megvannak, később feltöltődnek.'); syncNow().then(() => toast(SY.err ? `Szinkron hiba: ${SY.err}` : 'Szinkron kész', !!SY.err)); },
+  syncPair: () => {
+    if (!isOp()) return;
+    const u = $('#syncUrl').value.trim(), k = $('#syncToken').value.trim();
+    if (!/^https:\/\//.test(u) || !k) return toast('Add meg a szkript webcímét (https://…) és a kulcsot.', true);
+    pairWith(u, k); render(); toast('Párosítva, az első szinkron elindult');
+  },
+  syncUnpair: () => isOp() && askConfirm('Leválasztod ezt a készüléket?', `A készüléken lévő adatok megmaradnak, de nem szinkronizálnak tovább.${pendingCount() ? ` Figyelem: ${pendingCount()} változás még nincs feltöltve!` : ''}`, 'Leválasztás', () => {
+    Object.assign(SY, {url: '', token: '', cursor: 0, known: {}, dirty: {}, err: '', last: null}); saveSY(); }),
+  syncQR: async () => {
+    if (!isOp()) return;
+    const link = pairLink();
+    modal = () => `<div class="sheet"><h3>Másik készülék párosítása</h3>
+      <p class="lim">Olvasd be a kódot a másik készülék kamerájával, vagy küldd el neki a linket. A link a kulcsot is tartalmazza: csak a saját készülékeidre küldd!</p>
+      <div id="qr" style="display:grid;place-items:center;min-height:200px;margin:8px 0"></div>
+      <div class="foot"><button class="btn" data-act="syncCopy">Link másolása</button><button class="btn primary" data-act="close">Kész</button></div></div>`;
+    render();
+    try { if (!window.QRCode) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'); new QRCode($('#qr'), {text: link, width: 240, height: 240}); }
+    catch { const el = $('#qr'); if (el) el.innerHTML = '<p class="muted">A QR-kód most nem jeleníthető meg (nincs internet). Használd a „Link másolása” gombot.</p>'; }
+  },
+  syncCopy: async () => {
+    try { await navigator.clipboard.writeText(pairLink()); toast('Link a vágólapon'); }
+    catch { prompt('Másold ki ezt a linket:', pairLink()); }
+  },
+  pinKey: d => pinKey(d.k),
+  logout: () => { setRole('worker'); render(); toast('Kijelentkeztél'); },
+  genCode: () => {
+    if (!isAdmin()) return;
+    let c; do { c = String(Math.floor(Math.random() * 10000)).padStart(4, '0'); } while (codeHash(c) === ADMIN_HASH || codeHash(c) === S.opCode);
+    S.opCode = codeHash(c); save();
+    modal = () => `<div class="sheet"><h3>Az új üzemeltetői kód</h3><div class="bigcode">${c}</div>
+      <p class="lim">Írd fel, és add át az üzemeltetőnek. Ez az egyetlen alkalom, amikor látszik; elfelejtés esetén új kódot kell generálni.</p>
+      <div class="foot"><button class="btn primary" data-act="close">Felírtam</button></div></div>`;
+    render();
+  },
+  key: d => padKey(d.k),
+  padOk,
+
+  m2: d => {
+    const u = findUnit(d.u), slot = d.s, date = ymd(), spec = LIMITS[u.kind], key = `${u.id}_${slot}`;
+    const rec = (S.m2[date] || {})[key], ref = {log: 'm2', date, key, field: 'v'};
+    if (!rec) return openPad({title: `${u.name}, ${slot}`, spec, onDone: v => {
+      (S.m2[date] ||= {})[key] = {v, t: hm(), who: S.who, ts: Date.now()}; save();
+      if (evalT(v, spec) === 'bad') raiseDev({issue: `${u.name} (${slot}): ${fmt(v)} °C, a határérték ${spec.label}`, kind: u.kind, source: devSource(ref), ref});
+      else toast(`${u.name}: ${fmt(v)} °C rögzítve`);
+    }});
+    // már van mérés: nem írjuk felül, csak kontrollmérés vagy javítás
+    const rc = rec.recheck, needRc = evalT(rec.v, spec) === 'bad' && !(rc && rc.v != null);
+    modal = () => `<div class="sheet"><h3>${esc(u.name)}, ${esc(slot)}: ${valHTML(rec, 'v')} °C</h3>
+      <p class="lim">Rögzítve ${rec.t}-kor, ${esc(rec.who)}.${rc?.v != null ? ` Kontrollmérés ${rc.t}: ${valHTML(rec, 'rc')} °C.` : ''}</p>
+      <div style="display:grid;gap:10px">
+        ${needRc ? `<button class="btn primary" data-act="recheckDo" data-date="${date}" data-key="${key}">Kontrollmérés most</button>` : ''}
+        <button class="btn" data-act="corr" data-log="m2" data-date="${date}" data-key="${key}" data-field="v">Téves bevitel, javítom</button>
+        ${rc?.v != null ? `<button class="btn" data-act="corr" data-log="m2" data-date="${date}" data-key="${key}" data-field="rc">Kontrollmérés javítása</button>` : ''}
+        <button class="btn" data-act="close">Mégse</button></div></div>`;
+    render();
+  },
+  corr: d => { modal = null; correct({log: d.log, date: d.date, key: d.key, id: d.id, field: d.field}); },
+  recheckDo: d => {
+    const rec = S.m2[d.date][d.key], ref = {log: 'm2', date: d.date, key: d.key, field: 'rc'}, t = refTarget(ref);
+    modal = null;
+    openPad({title: t.label, spec: t.spec, onDone: v => {
+      rec.recheck ||= {due: new Date().toISOString()};
+      Object.assign(rec.recheck, {v, t: hm(), who: S.who, ts: Date.now()}); save();
+      if (evalT(v, t.spec) === 'bad') raiseDev({issue: `${t.label}: ${fmt(v)} °C, a kontrollmérés is eltér (első mérés ${fmt(rec.v)} °C)`, kind: t.kind === 'frozen' ? 'frozen' : 'coldEsc', source: devSource(ref), ref});
+      else toast(`Kontrollmérés rendben: ${fmt(v)} °C`);
+    }});
+  },
+  devWrong: () => { const ref = drafts.dev.ref; modal = null; correct(ref); },
+  devRecheck: () => { drafts.dev.wantRecheck = !drafts.dev.wantRecheck; renderModal(); },
+  resetAll: () => isAdmin() && askConfirm('Minden adat törlése?', 'Az összes napló és beállítás törlődik erről a készülékről, és a készülék leválik a szinkronról. A Google Táblázatban lévő adatok megmaradnak.', 'Mindent törlök', () => {
+    Object.assign(SY, {url: '', token: '', cursor: 0, known: {}, dirty: {}, err: '', last: null}); saveSY();
+    S = DEFAULT(); role = 'worker'; save(); view = 'today'; alerted.clear(); setTimeout(openWho, 0);
+  }),
+  m4: d => {
+    if (needWho()) return;
+    const date = ymd(), day = (S.m4[date] ||= {tasks: {}}), cur = day.tasks[d.k];
+    if (cur && !canFixEntry(cur.who, cur.ts)) return denyFix();
+    if (cur) delete day.tasks[d.k]; else day.tasks[d.k] = {t: hm(), who: S.who, ts: Date.now()};
+    save(); render();
+  },
+  m4b: d => {
+    if (needWho()) return;
+    const box = (S.m4b[d.key] ||= {}), cur = box[d.k];
+    if (cur && !canFixEntry(cur.who, cur.ts)) return denyFix();
+    if (cur) delete box[d.k]; else box[d.k] = {date: ymd(), who: S.who, ts: Date.now()};
+    save(); render();
+  },
+  wk: d => { weekOffset = d.v === '0' ? 0 : weekOffset + +d.v; render(); },
+  revCheck: d => { drafts.review[d.k] = !drafts.review[d.k]; render(); },
+  revSave: d => {
+    if (needWho()) return;
+    const r = drafts.review;
+    S.review[d.key] = {date: ymd(), who: S.who, logs: r.logs, devs: r.devs, note: r.note}; drafts.review = null;
+    save(); render(); toast('Heti ellenőrzés aláírva');
+  },
+  revUndo: d => { if (!isOp()) return; delete S.review[d.key]; save(); render(); },
+
+  m1type: d => { drafts.m1.type = d.v; drafts.m1.temp = null; drafts.m1.accepted = null; render(); },
+  m1pack: d => { drafts.m1.packOk = d.v === '1'; drafts.m1.accepted = null; render(); },
+  m1acc: d => { drafts.m1.accepted = d.v === '1'; render(); },
+  m1temp: () => { const x = drafts.m1; openPad({title: 'Áruátvétel: hőmérséklet', spec: x.type === 'frozen' ? LIMITS.recvFrozen : LIMITS.recvCold, value: x.temp,
+    onDone: v => { x.temp = v; x.accepted = null; }}); },
+  m1save: () => {
+    if (needWho()) return;
+    const x = drafts.m1, a = m1Auto(x);
+    if (!x.supplier.trim() || !x.product.trim()) return toast('Add meg a beszállítót és a terméket.', true);
+    if (!x.qty.trim()) return toast('Add meg a mennyiséget.', true);
+    if (x.type !== 'dry' && x.temp == null) return toast('Mérd meg a hőmérsékletet.', true);
+    x.qty = x.qty.trim();
+    const accepted = x.accepted ?? a.ok, now = new Date();
+    const rec = {id: uid(), date: ymd(now), time: hm(now), ts: now.getTime(), ...x, accepted, who: S.who};
+    // egy szállítmányban több termék jöhet: a beszállító és a számlaszám megmarad a következőhöz
+    S.m1.push(rec); drafts.m1 = {...newM1(), supplierId: x.supplierId, supplier: x.supplier, doc: x.doc}; save();
+    if (!accepted || !a.ok) {
+      const why = [!a.tempOk && `hőmérséklet ${fmt(x.temp)} °C (${a.spec.label})`, !a.dateOk && 'lejárt dátum', !x.packOk && 'sérült csomagolás'].filter(Boolean).join(', ') || 'nem megfelelő áru';
+      raiseDev({issue: `Áruátvétel: ${x.product} (${x.supplier}): ${why}${accepted ? ', mégis elfogadva' : ', visszautasítva'}`, product: `${x.product} ${qtyText(x)}`.trim(), kind: 'recv', source: `m1:${rec.id}`, ref: x.type !== 'dry' && !a.tempOk ? {log: 'm1', id: rec.id, field: 'temp'} : null});
+    } else { toast('Átvétel rögzítve'); render(); }
+  },
+
+  cook: d => {
+    const product = findProd(d.id).name;
+    openPad({title: `${product}: maghőmérséklet sütés után`, spec: LIMITS.cook, onDone: v => {
+      const now = new Date(), rec = {id: uid(), date: ymd(now), time: hm(now), ts: now.getTime(), product, core: v, holdStart: null, h: [], hts: [], closedAt: null, closeReason: '', who: S.who};
+      S.m3.push(rec); save();
+      if (evalT(v, LIMITS.cook) === 'bad') return raiseDev({issue: `${product}: maghőmérséklet ${fmt(v)} °C, a határérték ≥ 75 °C`, product, kind: 'cook', source: `m3:${rec.id}`, ref: {log: 'm3', id: rec.id, field: 'core'}});
+      modal = () => `<div class="sheet"><h3>${esc(product)}: ${fmt(v)} °C rendben</h3><p class="lim">Melegen tartás következik, vagy azonnal kiadod?</p>
+        <div class="foot"><button class="btn" data-act="close">Azonnal kiadva</button><button class="btn primary" data-act="holdStart" data-id="${rec.id}">Melegen tartás indul</button></div></div>`;
+    }});
+  },
+  holdStart: d => { const r = S.m3.find(x => x.id === d.id); r.holdStart = new Date().toISOString(); save(); closeModal(); toast('Melegen tartás elindítva. Óránként mérj!'); },
+  holdMeasure: d => {
+    const r = S.m3.find(x => x.id === d.id), n = r.h.length;
+    openPad({title: `${r.product}: melegen tartás, ${n+1}. óra`, spec: LIMITS.hold, onDone: v => {
+      r.h.push(v); (r.hts ||= [])[n] = Date.now(); save();
+      if (evalT(v, LIMITS.hold) === 'bad') raiseDev({issue: `${r.product}: melegen tartás ${n+1}. óra, ${fmt(v)} °C, a határérték ≥ 63 °C`, product: r.product, kind: 'hold', source: `m3:${r.id}`, ref: {log: 'm3', id: r.id, field: 'h' + n}});
+      else toast(`${fmt(v)} °C rögzítve`);
+    }});
+  },
+  holdClose: d => {
+    if (needWho()) return;
+    const r = S.m3.find(x => x.id === d.id); r.closedAt = new Date().toISOString(); r.closeReason = d.r; save();
+    if (d.r === 'selejtezve') {
+      const over = Date.now() - new Date(r.holdStart) >= 3*3600e3;
+      return raiseDev({issue: `${r.product}: melegen tartott étel selejtezve${over ? ' (letelt a 3 óra)' : ''}`, product: r.product, kind: 'hold', source: `m3:${r.id}`});
+    }
+    render(); toast(d.r === 'selejtezve' ? 'Selejtezés rögzítve' : 'Lezárva');
+  },
+
+  thawStart: () => {
+    if (needWho()) return;
+    const x = drafts.m9; if (!x.product.trim()) return toast('Add meg a terméket.', true);
+    S.m9.push({id: uid(), date: ymd(), start: new Date().toISOString(), product: x.product, productId: x.productId, qty: x.qty.trim(), unit: x.unit, thawedAt: null, useBy: null, end: null, endReason: '', who: S.who});
+    drafts.m9 = {product: '', productId: null, qty: '', unit: x.unit}; save(); render(); toast('Felolvasztás elindítva');
+  },
+  thawDone: d => { const r = S.m9.find(x => x.id === d.id), now = new Date(); r.thawedAt = now.toISOString(); r.useBy = new Date(now.getTime() + 24*3600e3).toISOString(); save(); render(); },
+  thawEnd: d => {
+    if (needWho()) return;
+    const r = S.m9.find(x => x.id === d.id); r.end = new Date().toISOString(); r.endReason = d.r; save();
+    if (d.r === 'selejtezve') return raiseDev({issue: `Felolvasztott termék selejtezve: ${r.product}`, product: `${r.product} ${qtyText(r)}`.trim(), kind: 'thaw', source: `m9:${r.id}`});
+    render();
+  },
+
+  thawDel: d => {
+    const r = S.m9.find(x => x.id === d.id);
+    if (!canFixEntry(r.who, new Date(r.start).getTime())) return toast(`Csak a saját, ${FIX_MIN} percen belül felvett tételedet törölheted. Kérd az üzemeltetőt.`, true);
+    askConfirm(`Biztosan törlöd? ${r.product}${r.qty ? ` (${qtyText(r)})` : ''}`, 'Csak a véletlenül felvett tételt töröld. A törlés nem vonható vissza.', 'Törlés', () => {
+      S.m9 = S.m9.filter(x => x.id !== d.id); save(); toast('Tétel törölve');
+    });
+  },
+  confirmYes: () => { const cb = confirmCb; confirmCb = null; modal = null; cb(); render(); },
+
+  devNew: () => { if (needWho()) return; const d = {id: uid(), ts: new Date().toISOString(), date: ymd(), issue: '', product: '', immediate: '', cause: '', who: S.who, source: 'kézi', kind: 'other'}; S.m6.push(d); openDev(d.id, true); },
+  devEdit: d => openDev(d.id),
+  devChip: d => { const x = drafts.dev; x.immediate = (ACTIONS[x.kind] || ACTIONS.other)[+d.i]; if (/30 perc/.test(x.immediate)) x.wantRecheck = true; renderModal(); },
+  devCancel: () => { S.m6 = S.m6.filter(x => x.id !== drafts.dev.id); save(); closeModal(); },
+  devSave: () => {
+    const x = drafts.dev;
+    if (!x.issue.trim()) return toast('Írd le az eltérést.', true);
+    if (!x.immediate.trim()) return toast('Írd be vagy válaszd ki az azonnali intézkedést.', true);
+    const d = S.m6.find(y => y.id === x.id);
+    Object.assign(d, {issue: x.issue, product: x.product, immediate: x.immediate, cause: x.cause, who: S.who || d.who});
+    const t = x.wantRecheck && refTarget(x.ref);
+    if (t) t.rec.recheck = {due: new Date(Date.now() + 30*60000).toISOString(), v: null};
+    save(); closeModal(); toast(t ? `Intézkedés mentve. Kontrollmérés ${hm(new Date(Date.now() + 30*60000))}-kor, az app jelez.` : 'Intézkedés mentve');
+  },
+
+  export: async () => {
+    const month = $('#expMonth').value; if (!month) return toast('Válassz hónapot.', true);
+    try { toast('Excel készül…'); await exportXlsx(month); S.lastExport = ymd(); save(); render(); toast('Excel letöltve'); }
+    catch (e) { console.error(e); toast('Az Excel nem készült el. Van internet? (Az első letöltéshez kell.)', true); }
+  },
+  backup: () => { download(new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}), `HACCP_mentes_${ymd()}.json`); toast('Mentés letöltve'); },
+  restore: () => isOp() && $('#importFile').click(),
+
+  udEdit: () => { unitDraft = S.settings.units.map(u => ({...u, slots: [...u.slots]})); render(); },
+  udAdd: () => { unitDraft.push({id: uid(), name: `Hűtő ${unitDraft.length + 1}`, kind: 'cold', slots: ['reggel','este']}); render(); },
+  udDel: d => { unitDraft.splice(+d.i, 1); render(); },
+  udCancel: () => { unitDraft = null; render(); },
+  udSave: () => {
+    if (unitDraft.some(u => !u.name.trim())) return toast('Minden hűtőnek adj nevet.', true);
+    S.settings.units = unitDraft.map(u => ({...u, name: u.name.trim()})); unitDraft = null;
+    save(); render(); toast('Hűtők mentve. A korábbi mérések megmaradnak.');
+  },
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  if (e.target === $('#modal')) return;
+  A[el.dataset.act]?.(el.dataset, el);
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'pickQ' && pick) { pick.q = t.value; $('#pickList').innerHTML = pickListHTML(); return; }
+  if (t.dataset.ud != null && t.dataset.f === 'name') unitDraft[+t.dataset.ud].name = t.value;
+  if (t.dataset.bind) { const [o, k] = t.dataset.bind.split('.'); drafts[o][k] = t.value; if (o === 'm1' && k === 'bestBefore') { drafts.m1.accepted = null; render(); } }
+});
+document.addEventListener('change', e => {
+  const t = e.target, st = S.settings;
+  if (t.dataset.set) {
+    st[t.dataset.set] = t.tagName === 'TEXTAREA' ? t.value.split('\n').map(s => s.trim()).filter(Boolean) : t.value;
+    save(); renderNav(); toast('Mentve');
+  }
+  if (t.dataset.ud != null) { const u = unitDraft[+t.dataset.ud]; u[t.dataset.f] = t.dataset.f === 'slots' ? t.value.split(',') : t.value; }
+});
+document.addEventListener('keydown', e => {
+  if (pinState) {
+    if (/^[0-9]$/.test(e.key)) pinKey(e.key);
+    else if (e.key === 'Backspace') pinKey('⌫');
+    else if (e.key === 'Escape') closeModal();
+    return;
+  }
+  if (e.key === 'Enter' && e.target.id === 'newWho') return A.addWho();
+  if (!padState) return;
+  if (/^[0-9]$/.test(e.key)) padKey(e.key);
+  else if (e.key === ',' || e.key === '.') padKey(',');
+  else if (e.key === '-') padKey('±');
+  else if (e.key === 'Backspace') padKey('⌫');
+  else if (e.key === 'Enter') padOk();
+  else if (e.key === 'Escape') closeModal();
+});
+$('#importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!data.settings || !data.m2) throw new Error('nem HACCP mentés');
+    if (!confirm('A visszaállítás felülírja a táblagépen lévő összes adatot. Folytatod?')) return;
+    S = Object.assign(DEFAULT(), data); migrate(); S.role = role === 'op' ? 'op' : null; save(); render(); toast('Visszaállítva');
+  } catch { toast('Ez a fájl nem HACCP napló mentés.', true); }
+});
+
+/* ---------- Excel ---------- */
+function download(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function loadScript(src){
+  return new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+}
+async function exportXlsx(month){
+  if (!window.ExcelJS) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+  const wb = new ExcelJS.Workbook(); wb.creator = 'HACCP napló'; wb.created = new Date();
+  const [y, mo] = month.split('-').map(Number);
+  const monthName = new Date(y, mo-1, 1).toLocaleDateString('hu-HU', {year: 'numeric', month: 'long'});
+  const biz = S.settings.business || 'Mozgó büfé';
+  const thin = {style: 'thin', color: {argb: 'FF9AA7AF'}};
+  const border = {top: thin, left: thin, bottom: thin, right: thin};
+  const inM = s => s && s.startsWith(month);
+
+  function sheet(name, title, note, cols, rows){
+    const ws = wb.addWorksheet(name, {views: [{state: 'frozen', ySplit: 4}],
+      pageSetup: {paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0}});
+    const n = cols.length;
+    [[title, {bold: true, size: 15}], [`${biz} · ${monthName}`, {size: 12}], [note, {italic: true, size: 10, color: {argb: 'FF566771'}}]].forEach(([v, font], i) => {
+      ws.mergeCells(i+1, 1, i+1, n); const c = ws.getCell(i+1, 1); c.value = v; c.font = font; c.alignment = {wrapText: true, vertical: 'middle'};
+    });
+    ws.getRow(3).height = 30;
+    const hr = ws.getRow(4);
+    cols.forEach((c, i) => {
+      ws.getColumn(i+1).width = c.w || 14;
+      const cell = hr.getCell(i+1); cell.value = c.h; cell.font = {bold: true};
+      cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FFE4E9EC'}};
+      cell.alignment = {wrapText: true, vertical: 'middle'}; cell.border = border;
+    });
+    hr.height = 34;
+    if (!rows.length) rows = [{cells: ['Nincs bejegyzés ebben a hónapban.']}];
+    rows.forEach(r => {
+      const row = ws.addRow(r.cells);
+      for (let i = 1; i <= n; i++) {
+        const c = row.getCell(i); c.border = border; c.alignment = {wrapText: true, vertical: 'top'};
+        if (typeof c.value === 'number' && cols[i-1].t) c.numFmt = '0.0';
+      }
+      (r.bad || []).forEach(i => { const c = row.getCell(i+1); c.font = {bold: true, color: {argb: 'FFB42F28'}}; c.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FFF9E0DD'}}; });
+    });
+    return ws;
+  }
+  const num = v => v == null || v === '' ? '' : Math.round(v * 10) / 10;
+  // javított érték: eredeti áthúzva + helyes érték; egyébként sima szám
+  const xv = (rec, f) => {
+    const v = getF(rec, f), c = firstCorr(rec, f);
+    if (!c) return v == null ? '' : num(v);
+    return {richText: [{text: fmt(c.from), font: {strike: true, color: {argb: 'FF808080'}}}, {text: ` ${fmt(v)}`}]};
+  };
+  const xm2 = rec => {
+    const base = xv(rec, 'v'), rc = rec.recheck;
+    if (!rc) return base;
+    const parts = base.richText ? [...base.richText] : [{text: fmt(rec.v)}];
+    if (rc.v == null) parts.push({text: ' (kontroll függőben)'});
+    else { const r = xv(rec, 'rc'); parts.push({text: ` → kontroll ${rc.t}: `}, ...(r.richText || [{text: fmt(rc.v)}])); }
+    return {richText: parts};
+  };
+  const devFor = prefix => S.m6.filter(d => d.source && d.source.startsWith(prefix)).map(d => d.immediate).filter(Boolean).join('; ');
+
+  // M1
+  sheet('M1 Áruátvétel', 'M1 – Áruátvételi napló', 'Elfogadás: hűtött ≤ 5 °C, fagyasztott ≤ −15 °C; ép csomagolás; le nem járt dátum; megfelelő érzékszervi tulajdonságok.',
+    [{h:'Dátum',w:16},{h:'Beszállító',w:20},{h:'Termék',w:22},{h:'Mennyiség',w:11},{h:'Számla / szállítólevél sz.',w:16},{h:'Min. megőrzés / fogy. idő',w:14},{h:'Hőm. (°C)',w:9,t:1},{h:'Ép csom. (I/N)',w:9},{h:'Elfogadva (I/N)',w:10},{h:'Megjegyzés',w:24},{h:'Aláírás',w:14}],
+    S.m1.filter(r => inM(r.date)).map(r => {
+      const spec = r.type === 'frozen' ? LIMITS.recvFrozen : LIMITS.recvCold, bad = [];
+      if (r.type !== 'dry' && evalT(r.temp, spec) === 'bad') bad.push(6);
+      if (!r.packOk) bad.push(7); if (!r.accepted) bad.push(8);
+      return {cells: [`${fmtDate(r.date)} ${r.time}`, r.supplier, r.product, qtyText(r), r.doc, fmtDate(r.bestBefore), r.type === 'dry' ? 'száraz' : xv(r, 'temp'), r.packOk ? 'I' : 'N', r.accepted ? 'I' : 'N', r.note, r.who], bad};
+    }));
+
+  // M2 – napi sorok, mint a papír napló
+  const units = S.settings.units, slotCols = units.flatMap(u => u.slots.map(s => ({u, s})));
+  const days = new Date(y, mo, 0).getDate();
+  sheet('M2 Hőmérséklet', 'M2 – Hűtési és fagyasztási hőmérséklet-napló', 'Határérték: hűtő 0–5 °C, fagyasztó ≤ −18 °C. Eltérés esetén: intézkedés + M6.',
+    [{h:'Nap',w:6}, ...slotCols.map(({u, s}) => ({h: `${u.name}\n${s}`, w: 11, t: 1})), {h:'Intézkedés',w:30}, {h:'Aláírás',w:16}],
+    [...Array(days)].map((_, i) => {
+      const date = `${month}-${pad2(i+1)}`, rec = S.m2[date] || {}, bad = [];
+      const vals = slotCols.map(({u, s}, j) => { const r = rec[`${u.id}_${s}`]; if (r && evalT(r.v, LIMITS[u.kind]) === 'bad') bad.push(j+1); return r ? xm2(r) : ''; });
+      const who = [...new Set(Object.values(rec).map(r => r.who))].join(', ');
+      return {cells: [i+1, ...vals, devFor(`m2:${date}`), who], bad};
+    }));
+
+  // M3
+  sheet('M3 Hőkezelés', 'M3 – Hőkezelési és melegentartási napló', 'Határértékek: maghőmérséklet sütés után ≥ 75 °C; melegen tartás ≥ 63 °C, legfeljebb 3 óra. Eltérés esetén: intézkedés + M6.',
+    [{h:'Dátum',w:12},{h:'Idő',w:7},{h:'Termék',w:22},{h:'Maghőm. sütés után (°C)',w:11,t:1},{h:'Melegen tartás kezdete',w:11},{h:'1. óra (°C)',w:9,t:1},{h:'2. óra (°C)',w:9,t:1},{h:'3. óra (°C)',w:9,t:1},{h:'Selejtezve (idő)',w:11},{h:'Intézkedés',w:30},{h:'Aláírás',w:14}],
+    S.m3.filter(r => inM(r.date)).map(r => {
+      const bad = []; if (evalT(r.core, LIMITS.cook) === 'bad') bad.push(3);
+      const h = [0,1,2].map(i => { const v = r.h?.[i]; if (v != null && evalT(v, LIMITS.hold) === 'bad') bad.push(5+i); return v == null ? '' : xv(r, 'h'+i); });
+      const act = [devFor(`m3:${r.id}`), r.closeReason === 'elfogyott' ? `Elfogyott ${hm(new Date(r.closedAt))}` : ''].filter(Boolean).join('; ');
+      return {cells: [fmtDate(r.date), r.time, r.product, xv(r, 'core'), r.holdStart ? hm(new Date(r.holdStart)) : '', ...h,
+        r.closeReason === 'selejtezve' ? hm(new Date(r.closedAt)) : '', act, r.who], bad};
+    }));
+
+  // M4
+  sheet('M4 Napi takarítás', 'M4 – Napi takarítási napló', 'Jelölés: ✓ = elvégezve (időpont). A heti és havi feladatok az M4B lapon.',
+    [{h:'Nap',w:6}, ...M4_TASKS.map(([, l]) => ({h: l, w: 13})), {h:'Aláírás',w:18}],
+    [...Array(days)].map((_, i) => {
+      const t = (S.m4[`${month}-${pad2(i+1)}`] || {}).tasks || {};
+      return {cells: [i+1, ...M4_TASKS.map(([k]) => t[k] ? `✓ ${t[k].t}` : ''), [...new Set(Object.values(t).map(x => x.who))].join(', ')]};
+    }));
+
+  // M4B – a hónapot érintő hetek + havi feladatok
+  const weeks = [...new Set([...Array(days)].map((_, i) => isoWeek(new Date(y, mo-1, i+1))))];
+  const m4bRows = [];
+  weeks.forEach(wk => M4B_WEEKLY.forEach(([k, l]) => { const r = (S.m4b[wk] || {})[k]; m4bRows.push({cells: [l, `Hetente (${wk})`, r ? fmtDate(r.date) : '', r ? r.who : '']}); }));
+  M4B_MONTHLY.forEach(([k, l, g]) => { const r = (S.m4b[month] || {})[k]; m4bRows.push({cells: [l, g, r ? fmtDate(r.date) : '', r ? r.who : '']}); });
+  sheet('M4B Heti-havi takarítás', 'M4B – Heti és havi takarítási napló', 'A cellában az elvégzés dátuma és az aláírás.',
+    [{h:'Feladat',w:50},{h:'Gyakoriság',w:20},{h:'Elvégezve (dátum)',w:16},{h:'Aláírás',w:18}], m4bRows);
+
+  // M6
+  sheet('M6 Helyesbítő', 'M6 – Helyesbítő intézkedések naplója', 'Minden határérték-túllépést, selejtezést, berendezéshibát, panaszt és kártevő-észlelést rögzíteni kell.',
+    [{h:'Dátum',w:16},{h:'Észlelt hiba / eltérés',w:40},{h:'Érintett termék, mennyiség',w:22},{h:'Azonnali intézkedés',w:34},{h:'Ok és megelőző intézkedés',w:30},{h:'Aláírás',w:14}],
+    S.m6.filter(d => inM(d.date)).map(d => ({cells: [fmtDT(d.ts), d.issue, d.product, d.immediate || 'HIÁNYZIK', d.cause, d.who], bad: d.immediate ? [] : [3]})));
+
+  // M9
+  sheet('M9 Felolvasztás', 'M9 – Felolvasztási napló', 'Csak hűtőben, 0–5 °C-on. Felhasználás a teljes felolvadástól számított legfeljebb 24 órán belül. Újrafagyasztás tilos.',
+    [{h:'Termék',w:22},{h:'Mennyiség',w:11},{h:'Felolvasztás kezdete',w:16},{h:'Teljesen felolvadt',w:16},{h:'Felhasználható eddig',w:16},{h:'Lezárva',w:16},{h:'Felhasználva / selejtezve',w:14},{h:'Aláírás',w:14}],
+    S.m9.filter(r => inM(r.date)).map(r => ({cells: [r.product, qtyText(r), fmtDT(r.start), fmtDT(r.thawedAt), fmtDT(r.useBy), fmtDT(r.end), r.endReason || 'folyamatban', r.who],
+      bad: r.endReason === 'selejtezve' ? [6] : []})));
+
+  // M7 – az aktuális beszállítói lista
+  sheet('M7 Beszállítók', 'M7 – Beszállítói lista', 'Csak regisztrált élelmiszer-vállalkozótól lehet beszerezni. A lista az export időpontjában érvényes állapot.',
+    [{h:'Beszállító neve',w:26},{h:'Cím',w:30},{h:'Szállított termékek',w:36},{h:'Nyilvántartási sz. / FELIR',w:18},{h:'Kapcsolattartó, telefon',w:24}],
+    S.settings.supList.slice().sort((a, b) => a.name.localeCompare(b.name, 'hu')).map(s => ({cells: [s.name, s.address,
+      S.settings.prodList.filter(p => p.suppliers.includes(s.id)).map(p => p.name).join(', '), s.felir, s.contact], bad: s.felir ? [] : [3]})));
+
+  // heti ellenőrzés
+  sheet('Heti ellenőrzés', 'A naplók heti ellenőrzése (HACCP felelős)', 'A naplók átnézése és a helyesbítő intézkedések értékelése hetente.',
+    [{h:'Hét',w:12},{h:'Ellenőrzés dátuma',w:16},{h:'Naplók átnézve',w:12},{h:'Helyesbítők értékelve',w:14},{h:'Megjegyzés',w:36},{h:'HACCP felelős',w:18}],
+    weeks.map(wk => { const r = S.review[wk];
+      return r ? {cells: [wk, fmtDate(r.date), r.logs ? 'Igen' : 'Nem', r.devs ? 'Igen' : 'Nem', r.note, r.who]} : {cells: [wk, '', '', '', 'Nincs aláírva', ''], bad: [4]}; }));
+
+  const buf = await wb.xlsx.writeBuffer();
+  download(new Blob([buf], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `HACCP_naplo_${month}.xlsx`);
+}
+
+/* ---------- indulás ---------- */
+render();
+if (!S.who) openWho();
+if (readPairHash()) toast('Párosítva, az első szinkron elindult');
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname)))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+window.addEventListener('online', () => { renderSyncChip(); syncNow(); });
+window.addEventListener('offline', renderSyncChip);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(); });
+setInterval(syncNow, 60000);
+syncNow();
+setInterval(() => { if (!modal && !document.activeElement.matches('input,textarea,select')) render(); }, 30000);
+setInterval(checkDue, 10000);
+</script>
+</body>
+</html>
