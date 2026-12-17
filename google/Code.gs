@@ -108,7 +108,7 @@ var DC_TETEL = {
   tkiir: ['Mosogatás, takarítás', 'Takarítás menetének kiírása'],
   kber: ['Büfékocsi', 'Berendezés tisztasága, műszaki állapota'], kdok: ['Büfékocsi', 'Működéshez szükséges dokumentumok megléte'],
   karb: ['Karbantartás', 'Karbantartás utáni tisztítás']};
-var M4_FELADAT = {felulet: 'Munkafelületek, vágódeszkák', grill: 'Grill, sütők, fritőz',kezmoso: 'Kézmosó, mosogató', padlo: 'Padló',
+var M4_FELADAT = {tech: 'Technológiai tér', zold: 'Zöldség-előkészítő', kocsi: 'Büfékocsi', felulet: 'Munkafelületek, vágódeszkák', grill: 'Grill, sütők, fritőz',kezmoso: 'Kézmosó, mosogató', padlo: 'Padló',
   hulladek: 'Hulladék ürítése', dobozok: 'Szállítódobozok', viz: 'Ivóvíztartály (friss víz)'};
 var M4B_FELADAT = {hutok: 'Hűtők kiürítése, lemosása, fertőtlenítése, szárítása', gyujtok: 'Hulladékgyűjtők mosása, fertőtlenítése',
   jarmu: 'Szállító jármű rakterének takarítása', falak: 'Falak, ajtók, polcok, ablakok lemosása',
@@ -177,16 +177,27 @@ function olvashatoLapok_(vals, changed) {
       return [r.date, r.time, r.thermo, r.ice, r.boil, r.ok ? 'Igen' : 'Nem', r.who];
     }));
 
-  if (changed.edu) lap_('Oktatás', ['Dátum', 'Oktatás témája', 'Résztvevők', 'Oktató', 'Időtartam', 'Rögzítette'],
+  if (changed.edu) lap_('Oktatás', ['Dátum', 'Oktatás témája', 'Résztvevők', 'Oktató', 'Időtartam', 'Aláírások', 'Rögzítette'],
     v('edu').sort(szerint(function (r) { return r.date; })).map(function (r) {
-      return [r.date, r.topic, (r.people || []).join(', '), r.trainer, r.duration, r.who];
+      var p = r.people || [], n = p.filter(function (x) { return r.sigs && r.sigs[x]; }).length;
+      return [r.date, r.topic, p.join(', '), r.trainer, r.duration, r.sigs ? n + '/' + p.length + ' aláírva' : 'aláírás nélkül (korábbi)', r.who];
     }));
 
   if (changed.pest) lap_('Rovarirtás', ['Dátum', 'Végezte', 'Használt vegyszerek', 'Ellenőrzés, megjegyzés', 'Rögzítette'],
     v('pest').sort(szerint(function (r) { return r.date; })).map(function (r) { return [r.date, r.by, r.chems, r.note, r.who]; }));
 
-  if (changed.cloth) lap_('Munkaruha', ['Név', 'Elfogadta'],
-    (docs.cloth || []).map(function (d) { return [decodeURIComponent(d.p[1]), d.v.date]; }));
+  if (changed.cloth) lap_('5.1.3 Munkaruha', ['Név', 'Dátum', 'Aláírás'],
+    (docs.cloth || []).map(function (d) { return [decodeURIComponent(d.p[1]), d.v.date, d.v.sig ? 'aláírva (kép az appban és az Excelben)' : 'aláírás nélkül (korábbi)']; }));
+
+  if (changed.close) lap_('Nap zárása', ['Dátum', 'Idő', 'Lezárta (Ellenőrizte / Az ellenőrzést végezte)', 'Aláírás', 'Hiányzó hűtőmérések', 'Kitöltetlen eltérések', 'Napi ellenőrzés', 'Takarítás', 'Megjegyzés'],
+    (docs.close || []).map(function (d) {
+      var r = d.v, s = r.sum || {};
+      return [d.p[1], r.t, r.who, r.sig ? 'aláírva' : '', (s.m2Miss || []).join(', ') || 'nincs', s.devs || 0,
+        s.dc ? s.dc[0] + '/' + s.dc[1] + (s.dcBad ? ', ' + s.dcBad + ' hiányosság' : '') : '', s.m4 ? s.m4[0] + '/' + s.m4[1] : '', r.note];
+    }).sort(szerint(function (r) { return r[0]; })));
+
+  if (changed.fcl || changed.set) lap_('Hűtőtakarítás', ['Dátum', 'Idő', 'Hűtő / fagyasztó', 'Takarította'],
+    v('fcl').sort(szerint(function (r) { return r.date + r.t; })).map(function (r) { return [r.date, r.t, egysegek[r.unit] || r.name, r.who]; }));
 
   if (changed.m4) lap_('M4 Napi takarítás', ['Dátum', 'Feladat', 'Idő', 'Aláírás'],
     (docs.m4 || []).map(function (d) { return [d.p[1], M4_FELADAT[d.p[2]] || d.p[2], d.v.t, d.v.who]; })
@@ -196,10 +207,10 @@ function olvashatoLapok_(vals, changed) {
     (docs.m4b || []).map(function (d) { return [d.p[1], M4B_FELADAT[d.p[2]] || d.p[2], d.v.date, d.v.who]; })
       .sort(szerint(function (r) { return r[0]; })));
 
-  if (changed.m6) lap_('M6 Helyesbítő intézkedések',
-    ['Dátum', 'Észlelt hiba / eltérés', 'Érintett termék', 'Azonnali intézkedés', 'Ok és megelőző intézkedés', 'Téves bevitel', 'Aláírás'],
+  if (changed.m6) lap_('5.1.2 Műszaknapló',
+    ['Dátum', 'Hiányosság', 'Érintett termék', 'Feladat (intézkedés)', 'Ok és megelőzés', 'Felelős', 'Határidő', 'Téves bevitel', 'Rögzítette'],
     v('m6').sort(szerint(function (r) { return r.ts; })).map(function (r) {
-      return [dt(r.ts), r.issue, r.product, r.immediate || 'HIÁNYZIK', r.cause, r.erroneous ? 'Igen' : '', r.who];
+      return [dt(r.ts), r.issue, r.product, r.immediate || 'HIÁNYZIK', r.cause, r.resp != null ? r.resp : r.who, r.due != null ? r.due : r.date, r.erroneous ? 'Igen' : '', r.who];
     }));
 
   if (changed.m9) lap_('M9 Felolvasztás',
