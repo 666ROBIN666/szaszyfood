@@ -395,6 +395,8 @@ migrate();
 // a dolgozók listája az üzemeltetővel együtt (oktatás, munkaruha)
 // régi (a kézikönyvben nem szereplő) naplók: az admin visszakapcsolhatja, az adat megmarad
 const legacy = () => !!S.settings.legacy;
+// sütőzsiradék-napló: a HACCP nem kéri, ezért csak a régi naplókkal együtt látszik (az adat megmarad)
+const oilOn = () => legacy() && S.settings.fryers.length > 0;
 const SLOT_ALIAS = {de: ['reggel', 'nyitáskor'], du: ['este', 'napközben']};
 // a mérés kulcsa egy napon: az új (de/du) vagy a régi (reggel/este, nyitáskor/napközben) kulcs, ha az létezik
 function m2KeyIn(day, u, slot){
@@ -506,6 +508,7 @@ function applyRemote(docs){
     delete SY.dirty[d.k]; changed = true;
   });
   if (!changed) return;
+  if (!S.who && soloOp()) S.who = roleName('op');
   sortArrays();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
   if (!modal && !document.activeElement.matches('input,textarea,select')) render(); else renderNav();
@@ -584,7 +587,10 @@ function setRole(r){ role = r; S.role = r === 'op' ? 'op' : null; save(); }
 // az üzemeltető és az admin neve csak kóddal belépve lehet a „Most dolgozik” név
 const roleName = r => (S.settings[r === 'admin' ? 'adminName' : 'opName'] || '').trim();
 const isRoleName = n => !!n && [roleName('op'), roleName('admin')].includes(n) && !S.settings.workers.includes(n);
-if (role === 'worker' && isRoleName(S.who)) S.who = '';
+// ha nincs alkalmazott, az üzemeltető vezeti a naplót: kód nélkül is az ő neve dolgozik (a beállításokhoz kód kell)
+const soloOp = () => !S.settings.workers.length && !!roleName('op');
+if (role === 'worker' && isRoleName(S.who) && !(soloOp() && S.who === roleName('op'))) S.who = '';
+if (!S.who && soloOp()) S.who = roleName('op');
 const FIX_MIN = 15;
 // ki és mikor rögzítette a bejegyzést (a 15 perces javítási szabályhoz)
 function entryInfo(ref){
@@ -642,7 +648,10 @@ function topbar(title, sub){
     <div class="row"><span id="syncChip">${syncChipHTML()}</span>
     <button class="who ${S.who?'':'missing'}" data-act="pickWho">Most dolgozik:<b>${esc(S.who || 'válassz')}</b></button></div></div>`;
 }
-function needWho(){ if (S.who) return false; openWho(); return true; }
+function needWho(){
+  if (!S.who && soloOp()) { S.who = roleName('op'); save(); return false; }
+  if (S.who) return false; openWho(); return true;
+}
 
 /* ---------- MA ---------- */
 // a legutóbbi korábbi napi bejegyzés (napváltás után halványan mutatjuk)
@@ -781,7 +790,7 @@ function viewToday(){
       <button class="btn small ${left <= 0 ? 'primary' : ''}" data-act="recheckDo" data-date="${p.date}" data-key="${p.key}">Kontrollmérés</button></div>`;
   });
   if (openDevs().length) alerts.push(`<div class="alert"><span>${openDevs().length} eltérésnél hiányzik az intézkedés (műszaknapló)</span><button class="btn small" data-act="go" data-v="m6">Pótolom</button></div>`);
-  S.settings.fryers.forEach(f => { const b = activeOil(f);
+  if (oilOn()) S.settings.fryers.forEach(f => { const b = activeOil(f);
     if (b && oilMs(b) >= OIL_MAX) alerts.push(`<div class="alert"><span>${esc(f)}: a sütőzsiradék elérte a 8 üzemórát, cserélni kell</span><button class="btn small danger" data-act="oilFill" data-f="${esc(f)}">Olajcsere</button></div>`); });
   if (legacy()) activeThaws().filter(r => r.useBy && Date.now() > new Date(r.useBy)).forEach(r =>
     alerts.push(`<div class="alert"><span>${esc(r.product)}: lejárt a felolvasztott termék (24 óra)</span><button class="btn small danger" data-act="thawEnd" data-id="${r.id}" data-r="selejtezve">Selejtezve</button></div>`));
@@ -799,7 +808,7 @@ function viewToday(){
      ${dcHTML(date)}
      ${legacy() ? `<h2>Sütés <span class="sub">M3 (régi napló) · ma ${cores} maghőmérséklet-mérés</span></h2>
      <div class="row" style="margin-bottom:12px"><button class="btn" data-act="go" data-v="m3">Maghőmérséklet mérése</button></div>` : ''}
-     ${S.settings.fryers.length ? `<h2>Sütőzsiradék <span class="sub">5.1.10 · CCP · legfeljebb 8 üzemóra</span></h2>${S.settings.fryers.map(oilCardHTML).join('')}` : ''}
+     ${oilOn() ? `<h2>Sütőzsiradék <span class="sub">5.1.10 · CCP · legfeljebb 8 üzemóra</span></h2>${S.settings.fryers.map(oilCardHTML).join('')}` : ''}
      ${legacy() && activeThaws().length ? `<h2>Felolvasztás <span class="sub">M9 (régi napló)</span></h2>${activeThaws().map(thawRow).join('')}` : ''}
      <h2>Takarítás <span class="sub">5.1.6 · ${areas.filter(([k]) => m4[k]).length}/${areas.length} kész · a takarítási utasítás szerint</span></h2>
      <div class="checks">${areas.map(([k,l]) => {
@@ -1052,7 +1061,7 @@ function viewAdmin(){
     <p class="muted" style="margin-top:0">${S.opCode ? 'Van érvényes üzemeltetői kód. Új kód generálásakor a régi azonnal érvénytelen lesz.' : 'Még nincs üzemeltetői kód, így az üzemeltető nem tud belépni.'}</p>
     <button class="btn primary" data-act="genCode">${S.opCode ? 'Új kód generálása' : 'Kód generálása'}</button></div>
   <div class="card" style="margin-top:16px"><h3 style="margin:0 0 12px">Régi naplók</h3>
-    <p class="muted" style="margin-top:0">A kézikönyvben nem szereplő naplók (áruátvétel, sütés, felolvasztás, heti takarítás és ellenőrzés, hőmérő-kalibrálás, beszállítói lista) el vannak rejtve. A korábban rögzített adataik megmaradnak és szinkronizálnak. Bekapcsolva újra látszanak a menüben és az Excelben.</p>
+    <p class="muted" style="margin-top:0">A kézikönyvben nem szereplő naplók (áruátvétel, sütés, felolvasztás, sütőzsiradék, heti takarítás és ellenőrzés, hőmérő-kalibrálás, beszállítói lista) el vannak rejtve. A korábban rögzített adataik megmaradnak és szinkronizálnak. Bekapcsolva újra látszanak a menüben és az Excelben.</p>
     <button class="btn" data-act="legacyToggle">${legacy() ? 'Régi naplók elrejtése' : 'Régi naplók megjelenítése'}</button></div>
   <div class="card" style="margin-top:16px"><h3 style="margin:0 0 12px">Alaphelyzet</h3>
     <p class="muted" style="margin-top:0">Minden napló, beállítás és dolgozó törlése <b>erről a készülékről</b>, és a készülék leválasztása a szinkronról. A Google Táblázatban lévő adatok megmaradnak; újrapárosításkor visszatöltődnek.</p>
@@ -1081,7 +1090,7 @@ function viewSettings(){
     <div class="cols"><label class="f"><span>Üzemeltető neve (üzemeltetői kóddal belépve ez a név dolgozik)</span><input type="text" data-set="opName" value="${esc(st.opName)}" autocomplete="off"></label>
       <label class="f"><span>Admin neve${isAdmin() ? '' : ' (csak az admin módosíthatja)'}</span><input type="text" data-set="adminName" value="${esc(st.adminName)}" autocomplete="off" ${isAdmin() ? '' : 'disabled'}></label></div>
     <label class="f"><span>Dolgozók (soronként egy név; az üzemeltető nevét nem kell ide írni)</span><textarea data-set="workers">${esc(st.workers.join('\n'))}</textarea></label>
-    <label class="f"><span>Fritőzök (soronként egy; ha üres, nincs sütőzsiradék-napló)</span><textarea data-set="fryers">${esc(st.fryers.join('\n'))}</textarea></label></div>
+    ${legacy() ? `<label class="f"><span>Fritőzök (soronként egy; ha üres, nincs sütőzsiradék-napló)</span><textarea data-set="fryers">${esc(st.fryers.join('\n'))}</textarea></label>` : ''}</div>
   <h2>Beszállítók <span class="sub">M7 · csak regisztrált élelmiszer-vállalkozótól</span></h2>
   <div class="card">${st.supList.length ? st.supList.slice().sort((a, b) => a.name.localeCompare(b.name, 'hu')).map(s => {
       const n = st.prodList.filter(p => p.suppliers.includes(s.id)).length;
@@ -1415,7 +1424,7 @@ function checkDue(){
     beep(); toast(`Kontrollmérés esedékes: ${refTarget({log:'m2', date:p.date, key:p.key, field:'v'}).label}`);
     if (!modal) render();
   });
-  S.oil.filter(b => !b.closedAt).forEach(b => {
+  if (oilOn()) S.oil.filter(b => !b.closedAt).forEach(b => {
     const ms = oilMs(b);
     if (ms >= OIL_WARN && !alerted.has('ow' + b.id)) { alerted.add('ow' + b.id); if (ms < OIL_MAX) { toast(`${b.fryer}: 30 percen belül eléri a 8 üzemórát`); try { navigator.vibrate?.(300); } catch {} } }
     if (ms >= OIL_MAX) {
@@ -1555,7 +1564,7 @@ const A = {
   },
   pinKey: d => pinKey(d.k),
   logout: () => {
-    const wasName = isRoleName(S.who);
+    const wasName = isRoleName(S.who) && !(soloOp() && S.who === roleName('op'));
     if (wasName) S.who = '';
     setRole('worker'); render(); toast('Kijelentkeztél');
     if (wasName) openWho();
@@ -2117,7 +2126,7 @@ async function exportXlsx(month){
         bad: cum >= OIL_MAX ? [4] : []});
     });
   });
-  sheet('5.1.10 Sütőzsiradék', '5.1.10 Sütőzsiradék ellenőrzési napló (CCP)', 'Határérték: legfeljebb 8 sütési üzemóra, utána a zsiradékot cserélni kell. Az üzemóra aznapi, zárójelben a betöltés óta összesen.',
+  if (oilOn()) sheet('5.1.10 Sütőzsiradék', '5.1.10 Sütőzsiradék ellenőrzési napló (CCP)', 'Határérték: legfeljebb 8 sütési üzemóra, utána a zsiradékot cserélni kell. Az üzemóra aznapi, zárójelben a betöltés óta összesen.',
     [{h:'Sütőzsiradék (fritőz)',w:16},{h:'Betöltés dátuma',w:13},{h:'Betöltött mennyiség (liter)',w:12},{h:'Nap',w:12},{h:'Sütési üzemóra (óra)',w:22},{h:'Nap végén selejtezésre kerülő mennyiség (liter)',w:16},{h:'Aláírás',w:20}], oilRows);
 
   // oktatási jegyzőkönyv: résztvevőnként egy sor, saját aláírással (minden bejegyzés)
