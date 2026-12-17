@@ -1,5 +1,5 @@
 /**
- * Szaszyfood HACCP napló – szinkron a Google Táblázattal.
+ * Szaszifood HACCP napló – szinkron a Google Táblázattal.
  *
  * Beállítás (részletesen: BEALLITAS.md):
  *  1. Új Google Táblázat → Bővítmények → Apps Script → ide bemásolni ezt a fájlt.
@@ -21,7 +21,7 @@ function beallitas() {
 }
 
 function doGet() {
-  return ContentService.createTextOutput('A Szaszyfood HACCP szinkron működik.');
+  return ContentService.createTextOutput('A Szaszifood HACCP szinkron működik.');
 }
 
 function doPost(e) {

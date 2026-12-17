@@ -1,6 +1,6 @@
 // Offline működés: az app fájljai a készüléken maradnak, így internet nélkül is betölt.
 // Az oldal mindig a hálózatról jön, ha van internet (így a frissítés azonnal megérkezik), különben a tárolt példány.
-const CACHE = 'haccp-v4';
+const CACHE = 'haccp-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js',

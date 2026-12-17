@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1B2A33">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Szaszyfood HACCP</title>
+<title>Szaszifood HACCP</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -347,7 +347,7 @@ const EDU_TOPICS = ['Higiéniai oktatás', 'HACCP-oktatás', 'Allergén-oktatás
 const KEY = 'haccp-naplo-v2';
 const DEFAULT = () => ({
   settings: {
-    business: 'Szaszyfood',
+    business: 'Szaszifood',
     // a valódi nevek csak a beállításokban (és a szinkronizált táblázatban) vannak, a kódban nem
     workers: [], opName: '', adminName: '',
     units: [
@@ -390,6 +390,7 @@ function migrate(){
   // hűtők: a mérési időpontok felirata „de” / „du” (a régi kulcsok olvasása megmarad, lásd m2KeyIn)
   st.units.forEach(u => { if (u.slots.join() !== 'de,du') u.slots = ['de', 'du']; });
   st.legacy ??= false;
+  if (st.business === 'Szaszyfood') st.business = 'Szaszifood';   // az elírt cégnév javítása
 }
 migrate();
 // a dolgozók listája az üzemeltetővel együtt (oktatás, munkaruha)
@@ -580,7 +581,9 @@ function save(){
 function h53(str, seed = 7){ let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed; for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); }
 const codeHash = c => h53('haccp:' + c);
 const ADMIN_HASH = '1pmg49wwojb';
-let role = S.role === 'op' ? 'op' : 'worker';   // 'worker' | 'op' | 'admin' (az admin nem marad bejelentkezve újratöltés után)
+// alkalmazott nélkül az üzemeltetőnek nem kell kód: az app mindig üzemeltetői módban van (az admin továbbra is kóddal lép be)
+const autoOp = () => !S.settings.workers.length;
+let role = S.role === 'op' || autoOp() ? 'op' : 'worker';   // 'worker' | 'op' | 'admin' (az admin nem marad bejelentkezve újratöltés után)
 const isOp = () => role !== 'worker';
 const isAdmin = () => role === 'admin';
 function setRole(r){ role = r; S.role = r === 'op' ? 'op' : null; save(); }
@@ -632,9 +635,11 @@ function renderNav(){
   const badge = {m6: openDevs().length, m9: activeThaws().length, egyeb: dueOther().length};
   $('#nav').innerHTML = `<div class="brand">HACCP napló<small>${esc(S.settings.business || 'Mozgó büfé')}</small></div>` +
     NAV.filter(([,, need]) => allowed(need)).map(([k,l]) => `<button data-act="go" data-v="${k}" ${view===k?'aria-current="page"':''}><span>${l}</span>${badge[k] ? `<span class="badge ${k==='m6'?'':'info'}">${badge[k]}</span>` : ''}</button>`).join('') +
-    (isOp() ? '' : `<button class="lock" data-act="login"><span>Üzemeltetői belépés</span></button>`);
+    (!isOp() ? `<button class="lock" data-act="login"><span>Üzemeltetői belépés</span></button>`
+      : autoOp() && !isAdmin() ? `<button class="lock" data-act="login"><span>Admin belépés</span></button>` : '');
 }
 function render(){
+  if (role === 'worker' && autoOp()) role = 'op';
   const v = NAV.find(([k]) => k === view);
   if (!v || !allowed(v[2])) view = 'today';
   renderNav();
@@ -642,7 +647,7 @@ function render(){
   renderModal();
 }
 function topbar(title, sub){
-  return (isOp() ? `<div class="modebar"><span>${isAdmin() ? 'Admin mód' : 'Üzemeltetői mód'}: a beállítások és a korábbi bejegyzések is szerkeszthetők</span>
+  return (isOp() && !(autoOp() && !isAdmin()) ? `<div class="modebar"><span>${isAdmin() ? 'Admin mód' : 'Üzemeltetői mód'}: a beállítások és a korábbi bejegyzések is szerkeszthetők</span>
       <button class="btn small" data-act="logout">Kijelentkezés</button></div>` : '') +
   `<div class="topbar"><h1>${title}${sub ? `<small>${sub}</small>` : ''}</h1>
     <div class="row"><span id="syncChip">${syncChipHTML()}</span>
@@ -1205,7 +1210,7 @@ function openWho(then){
 let pinState = null;       // kódos belépés: {s}
 function openLogin(){ pinState = {s: ''}; modal = pinView; render(); }
 function pinView(){
-  return `<div class="sheet"><h3>${pinState.onOk ? 'Üzemeltetői jóváhagyás' : 'Üzemeltetői belépés'}</h3><p class="lim">Írd be a 4 jegyű ${pinState.onOk ? 'üzemeltetői ' : ''}kódot.</p>
+  return `<div class="sheet"><h3>${pinState.onOk ? 'Üzemeltetői jóváhagyás' : autoOp() ? 'Admin belépés' : 'Üzemeltetői belépés'}</h3><p class="lim">Írd be a 4 jegyű ${pinState.onOk ? 'üzemeltetői ' : ''}kódot.</p>
     <div class="pin" aria-label="${pinState.s.length} számjegy beírva">${[0,1,2,3].map(i => `<span class="${i < pinState.s.length ? 'on' : ''}"></span>`).join('')}</div>
     <div class="keys">${['1','2','3','4','5','6','7','8','9'].map(k => `<button data-act="pinKey" data-k="${k}">${k}</button>`).join('')}
       <button data-act="close" style="font-size:20px">Mégse</button><button data-act="pinKey" data-k="0">0</button><button data-act="pinKey" data-k="⌫" aria-label="Törlés">⌫</button></div></div>`;
@@ -1565,9 +1570,9 @@ const A = {
   pinKey: d => pinKey(d.k),
   logout: () => {
     const wasName = isRoleName(S.who) && !(soloOp() && S.who === roleName('op'));
-    if (wasName) S.who = '';
+    if (wasName) S.who = soloOp() ? roleName('op') : '';
     setRole('worker'); render(); toast('Kijelentkeztél');
-    if (wasName) openWho();
+    if (wasName && !S.who) openWho();
   },
   genCode: () => {
     if (!isAdmin()) return;

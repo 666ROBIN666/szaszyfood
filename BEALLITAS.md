@@ -1,4 +1,4 @@
-# Szaszyfood HACCP – beállítás lépésről lépésre
+# Szaszifood HACCP – beállítás lépésről lépésre
 
 Három rész: **(A)** Google Táblázat és szkript, **(B)** GitHub, hogy az app webcímen fusson, **(C)** készülékek párosítása.
 Mindent a saját fiókjaidban csinálsz; jelszót, kódot senkinek nem kell megadnod.
@@ -9,7 +9,7 @@ Mindent a saját fiókjaidban csinálsz; jelszót, kódot senkinek nem kell mega
 
 Abba a Google-fiókba lépj be, amelyikhez a táblázatnak tartoznia kell.
 
-1. Nyisd meg a [sheets.new](https://sheets.new) címet → új, üres táblázat. Nevezd el például: **Szaszyfood HACCP napló**.
+1. Nyisd meg a [sheets.new](https://sheets.new) címet → új, üres táblázat. Nevezd el például: **Szaszifood HACCP napló**.
 2. Felül a menüben: **Bővítmények → Apps Script**. Új lapon megnyílik a szkriptszerkesztő.
 3. Töröld ki a szerkesztőben lévő pár sort, és másold be a **`google/Code.gs`** fájl teljes tartalmát. Mentés (lemez ikon).
 4. Felül a függvényválasztóban válaszd a **`beallitas`** függvényt, és nyomd meg a **Futtatás** gombot.
