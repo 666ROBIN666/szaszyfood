@@ -351,10 +351,10 @@ const DEFAULT = () => ({
     // a valódi nevek csak a beállításokban (és a szinkronizált táblázatban) vannak, a kódban nem
     workers: [], opName: '', adminName: '', legacy: false, staff: false,
     units: [
-      {id:'h1', name:'Hűtő 1', kind:'cold', slots:['reggel','este'], loc:'base'},
-      {id:'h2', name:'Hűtő 2', kind:'cold', slots:['reggel','este'], loc:'base'},
-      {id:'f1', name:'Fagyasztó', kind:'frozen', slots:['reggel','este'], loc:'base'},
-      {id:'mu', name:'Büfékocsi hűtő', kind:'cold', slots:['nyitáskor','napközben'], loc:'truck'},
+      {id:'h1', name:'Hűtő 1', kind:'cold', slots:['de','du'], loc:'base'},
+      {id:'h2', name:'Hűtő 2', kind:'cold', slots:['de','du'], loc:'base'},
+      {id:'f1', name:'Fagyasztó', kind:'frozen', slots:['de','du'], loc:'base'},
+      {id:'mu', name:'Büfékocsi hűtő', kind:'cold', slots:['de','du'], loc:'truck'},
     ],
     fryers: ['Fritőz'],
     // M7 beszállítói lista: {id, name, address, felir, contact}
@@ -396,8 +396,8 @@ migrate();
 // a dolgozók listája az üzemeltetővel együtt (oktatás, munkaruha)
 // régi (a kézikönyvben nem szereplő) naplók: az admin visszakapcsolhatja, az adat megmarad
 const legacy = () => !!S.settings.legacy;
-// sütőzsiradék-napló: a HACCP nem kéri, ezért csak a régi naplókkal együtt látszik (az adat megmarad)
-const oilOn = () => legacy() && S.settings.fryers.length > 0;
+// sütőzsiradék-napló (kézikönyv 5.1.8, CCP4): akkor látszik, ha van fritőz megadva
+const oilOn = () => S.settings.fryers.length > 0;
 const SLOT_ALIAS = {de: ['reggel', 'nyitáskor'], du: ['este', 'napközben']};
 // a mérés kulcsa egy napon: az új (de/du) vagy a régi (reggel/este, nyitáskor/napközben) kulcs, ha az létezik
 function m2KeyIn(day, u, slot){
@@ -511,6 +511,7 @@ function applyRemote(docs){
     delete SY.dirty[d.k]; changed = true;
   });
   if (!changed) return;
+  migrate();   // a táblázatban még régi formájú beállítás is lehet (pl. reggel/este)
   soloWho();
   if (modal === opNameView && roleName('op')) { modal = null; renderModal(); }   // közben megjött a név a szinkronból
   sortArrays();
@@ -825,7 +826,7 @@ function viewToday(){
      ${dcHTML(date)}
      ${legacy() ? `<h2>Sütés <span class="sub">M3 (régi napló) · ma ${cores} maghőmérséklet-mérés</span></h2>
      <div class="row" style="margin-bottom:12px"><button class="btn" data-act="go" data-v="m3">Maghőmérséklet mérése</button></div>` : ''}
-     ${oilOn() ? `<h2>Sütőzsiradék <span class="sub">5.1.10 · CCP · legfeljebb 8 üzemóra</span></h2>${S.settings.fryers.map(oilCardHTML).join('')}` : ''}
+     ${oilOn() ? `<h2>Sütőzsiradék <span class="sub">5.1.8 · CCP · legfeljebb 8 üzemóra</span></h2>${S.settings.fryers.map(oilCardHTML).join('')}` : ''}
      ${legacy() && activeThaws().length ? `<h2>Felolvasztás <span class="sub">M9 (régi napló)</span></h2>${activeThaws().map(thawRow).join('')}` : ''}
      <h2>Takarítás <span class="sub">5.1.6 · ${areas.filter(([k]) => m4[k]).length}/${areas.length} kész · a takarítási utasítás szerint</span></h2>
      <div class="checks">${areas.map(([k,l]) => {
@@ -1081,7 +1082,7 @@ function viewAdmin(){
     <p class="muted" style="margin-top:0">${autoOp() ? 'Most nincs alkalmazott: mindig az üzemeltető ír alá, kód nélkül. Bekapcsolva az app megkérdezi, ki dolgozik, és a beállításokhoz üzemeltetői kód kell.' : 'Az app megkérdezi, ki dolgozik, és a beállításokhoz üzemeltetői kód kell.'}</p>
     <button class="btn" data-act="staffToggle">${autoOp() ? 'Van alkalmazott, bekapcsolom' : 'Nincs alkalmazott, kikapcsolom'}</button></div>
   <div class="card" style="margin-top:16px"><h3 style="margin:0 0 12px">Régi naplók</h3>
-    <p class="muted" style="margin-top:0">A kézikönyvben nem szereplő naplók (áruátvétel, sütés, felolvasztás, sütőzsiradék, heti takarítás és ellenőrzés, hőmérő-kalibrálás, beszállítói lista) el vannak rejtve. A korábban rögzített adataik megmaradnak és szinkronizálnak. Bekapcsolva újra látszanak a menüben és az Excelben.</p>
+    <p class="muted" style="margin-top:0">A kézikönyvben nem szereplő naplók (áruátvétel, sütés, felolvasztás, heti takarítás és ellenőrzés, hőmérő-kalibrálás, beszállítói lista) el vannak rejtve. A korábban rögzített adataik megmaradnak és szinkronizálnak. Bekapcsolva újra látszanak a menüben és az Excelben.</p>
     <button class="btn" data-act="legacyToggle">${legacy() ? 'Régi naplók elrejtése' : 'Régi naplók megjelenítése'}</button></div>
   <div class="card" style="margin-top:16px"><h3 style="margin:0 0 12px">Alaphelyzet</h3>
     <p class="muted" style="margin-top:0">Minden napló, beállítás és dolgozó törlése <b>erről a készülékről</b>, és a készülék leválasztása a szinkronról. A Google Táblázatban lévő adatok megmaradnak; újrapárosításkor visszatöltődnek.</p>
@@ -1110,7 +1111,7 @@ function viewSettings(){
     <div class="cols"><label class="f"><span>Üzemeltető neve (ő ír alá mindent)</span><input type="text" data-set="opName" value="${esc(st.opName)}" autocomplete="off"></label>
       <label class="f"><span>Admin neve${isAdmin() ? '' : ' (csak az admin módosíthatja)'}</span><input type="text" data-set="adminName" value="${esc(st.adminName)}" autocomplete="off" ${isAdmin() ? '' : 'disabled'}></label></div>
     ${autoOp() ? '' : `<label class="f"><span>Dolgozók (soronként egy név; az üzemeltető nevét nem kell ide írni)</span><textarea data-set="workers">${esc(st.workers.join('\n'))}</textarea></label>`}
-    ${legacy() ? `<label class="f"><span>Fritőzök (soronként egy; ha üres, nincs sütőzsiradék-napló)</span><textarea data-set="fryers">${esc(st.fryers.join('\n'))}</textarea></label>` : ''}</div>
+    <label class="f"><span>Fritőzök (soronként egy; ha üres, nincs sütőzsiradék-napló)</span><textarea data-set="fryers">${esc(st.fryers.join('\n'))}</textarea></label></div>
   <h2>Beszállítók <span class="sub">M7 · csak regisztrált élelmiszer-vállalkozótól</span></h2>
   <div class="card">${st.supList.length ? st.supList.slice().sort((a, b) => a.name.localeCompare(b.name, 'hu')).map(s => {
       const n = st.prodList.filter(p => p.suppliers.includes(s.id)).length;
@@ -2142,7 +2143,7 @@ async function exportXlsx(month){
     [...Array(days)].map((_, i) => { const date = `${month}-${pad2(i+1)}`, t = (S.m4[date] || {}).tasks || {}, c = closeOf(date), used = truckUsed(date);
       return used ? {cells: [i + 1, S.truck[date].place || '', doneTxt(t.kocsi), ''], h: c ? 26 : undefined, imgs: c ? [[3, c.sig]] : []} : {cells: [i + 1, 'n.h.', 'n.h.', '']}; }));
 
-  // 5.1.10 Sütőzsiradék (CCP): olajonként és naponként
+  // 5.1.8 Sütőzsiradék (CCP4): olajonként és naponként
   const oilRows = [];
   S.oil.forEach(b => {
     const byDay = {};
@@ -2154,13 +2155,13 @@ async function exportXlsx(month){
       cum += byDay[d]; if (!inM(d)) return;
       const disc = (b.discards || []).filter(x => x.date === d).map(x => x.liters).join(' + ');
       const closed = b.closedAt && ymd(new Date(b.closedAt)) === d;
-      oilRows.push({cells: [b.fryer, fmtDate(b.date), b.liters, fmtDate(d), `${dur(byDay[d])} (össz. ${dur(cum)})${closed ? ' · olajcsere' : ''}`, disc,
+      oilRows.push({cells: [b.fryer, fmtDate(b.date), b.liters, `${fmtDate(d)} ${dur(byDay[d])} (össz. ${dur(cum)})${closed ? ' · olajcsere' : ''}`, disc,
         [...new Set([b.who, ...b.runs.filter(r => ymd(new Date(r.s)) === d).map(r => r.who), ...(b.discards || []).filter(x => x.date === d).map(x => x.who)].filter(Boolean))].join(', ')],
-        bad: cum >= OIL_MAX ? [4] : []});
+        bad: cum >= OIL_MAX ? [3] : []});
     });
   });
-  if (oilOn()) sheet('5.1.10 Sütőzsiradék', '5.1.10 Sütőzsiradék ellenőrzési napló (CCP)', 'Határérték: legfeljebb 8 sütési üzemóra, utána a zsiradékot cserélni kell. Az üzemóra aznapi, zárójelben a betöltés óta összesen.',
-    [{h:'Sütőzsiradék (fritőz)',w:16},{h:'Betöltés dátuma',w:13},{h:'Betöltött mennyiség (liter)',w:12},{h:'Nap',w:12},{h:'Sütési üzemóra (óra)',w:22},{h:'Nap végén selejtezésre kerülő mennyiség (liter)',w:16},{h:'Aláírás',w:20}], oilRows);
+  if (oilOn() || oilRows.length) sheet('5.1.8 Sütőzsiradék', '5.1.8 Sütőzsiradék ellenőrzési napló (CCP4)', 'Határérték: legfeljebb 8 sütési üzemóra, utána a zsiradékot cserélni kell. Az üzemóránál a nap és az aznapi idő, zárójelben a betöltés óta összesen.',
+    [{h:'Sütőzsiradék',w:16},{h:'Betöltés dátuma',w:13},{h:'Betöltött mennyiség (liter)',w:12},{h:'Sütési üzemóra (óra)',w:34},{h:'Nap végén selejtezésre kerülő mennyiség (liter)',w:16},{h:'Aláírás',w:20}], oilRows);
 
   // oktatási jegyzőkönyv: résztvevőnként egy sor, saját aláírással (minden bejegyzés)
   sheet('Oktatás', 'Oktatási jegyzőkönyv', 'Higiéniai, HACCP-, allergén- és munkaköri oktatások igazolása. A résztvevők saját kezű aláírásával. (Minden bejegyzés.)',

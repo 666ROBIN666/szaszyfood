@@ -164,7 +164,7 @@ function olvashatoLapok_(vals, changed) {
       return [d.p[1], t[0], t[1], {ok: '✓ megfelelő', bad: '– hiányosság', na: 'nem volt'}[r.s] || r.s, r.t, r.who];
     }).sort(szerint(function (r) { return r[0] + r[4]; })));
 
-  if (changed.oil) lap_('Sütőzsiradék', ['Fritőz', 'Betöltés', 'Mennyiség (l)', 'Sütési üzemóra összesen', 'Nap végi selejtek', 'Lezárva (olajcsere)', 'Rögzítette'],
+  if (changed.oil) lap_('5.1.8 Sütőzsiradék', ['Sütőzsiradék', 'Betöltés dátuma', 'Betöltött mennyiség (liter)', 'Sütési üzemóra (óra)', 'Nap végén selejtezésre kerülő mennyiség (liter)', 'Lezárva (olajcsere)', 'Aláírás'],
     v('oil').sort(szerint(function (b) { return b.filledAt; })).map(function (b) {
       var ms = (b.runs || []).reduce(function (s, r) { return s + ((r.e ? Date.parse(r.e) : Date.now()) - Date.parse(r.s)); }, 0);
       var perc = Math.floor(ms / 60000);
