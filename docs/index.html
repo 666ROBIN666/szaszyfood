@@ -746,8 +746,8 @@ function oilCardHTML(f){
 function dcHTML(date){
   const day = S.dc[date] || {}, items = DC_ITEMS.filter(i => i.loc !== 'truck' || truckUsed(date));
   const done = items.filter(i => day[i.k]).length, bad = items.filter(i => day[i.k]?.s === 'bad').length;
-  const head = `<h2>Napi ellenőrzés <span class="sub">${done}/${items.length} kész${bad ? ` · <span class="bad">${bad} hiányosság</span>` : ''}</span></h2>
-    <div class="row" style="margin-bottom:10px">${done < items.length ? '<button class="btn okb" data-act="dcAllOk">Minden (más) rendben</button>' : ''}
+  const head = `<h2>Napi ellenőrzés <span class="sub">${done === items.length ? '<b style="color:var(--ok)">✓ kész</b> · ' : '<b style="color:var(--hot)">még nincs kész</b> · '}${done}/${items.length} pont${bad ? ` · <span class="bad">${bad} hiányosság</span>` : ''}</span></h2>
+    <div class="row" style="margin-bottom:10px">${done < items.length ? `<button class="btn primary" data-act="dcAllOk">${done ? 'A többi is rendben' : 'Mindent ellenőriztem, rendben'}</button>` : ''}
       <button class="btn small" data-act="dcToggle">${dcOpen ? 'Részletek elrejtése' : 'Részletek, hiányosság jelölése'}</button></div>`;
   if (!dcOpen) return head;
   return head + DC_GROUPS.filter(([, loc]) => loc !== 'truck' || truckUsed(date)).map(([g, , list]) =>
