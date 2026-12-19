@@ -419,6 +419,7 @@ const findProd = id => S.settings.prodList.find(p => p.id === id);
 
 // büfékocsi: csak akkor kell a hűtőit mérni és a takarítását vezetni, ha aznap használatban van
 const LOC = {base: 'Bázistelephely', truck: 'Büfékocsi'};
+const TRUCK_BASE = 'Bázison, áruval feltöltve';   // előző este bepakolva: a hűtői mennek, ezért ugyanúgy mérni kell
 const truckUsed = date => !!S.truck[date]?.used;
 const unitActive = (u, date) => u.loc !== 'truck' || truckUsed(date);
 const taskActive = (t, date) => t[2] !== 'truck' || truckUsed(date);
@@ -723,10 +724,10 @@ function thawRow(r){
 function truckCardHTML(date){
   const t = S.truck[date];
   return t?.used
-    ? `<div class="truck on"><div><b>Büfékocsi ma használatban</b><div class="muted">${esc(t.place || 'helyszín nincs megadva')} · ${t.t} · ${esc(t.who)}</div></div>
+    ? `<div class="truck on"><div><b>${t.place === TRUCK_BASE ? 'Büfékocsi a bázison áll, áruval feltöltve' : 'Büfékocsi ma használatban'}</b><div class="muted">${t.place === TRUCK_BASE ? 'A hűtőit ma is mérni kell' : esc(t.place || 'helyszín nincs megadva')} · ${t.t} · ${esc(t.who)}</div></div>
         <div class="row"><button class="btn small" data-act="truckOn">Helyszín</button><button class="btn small" data-act="truckOff">Mégsem használjuk</button></div></div>`
-    : `<div class="truck"><div><b>Büfékocsi ma nem használt</b><div class="muted">A büfékocsi hűtőit és takarítását csak akkor kell vezetni, ha használatban van.</div></div>
-        <button class="btn primary" data-act="truckOn">Használatba veszem</button></div>`;
+    : `<div class="truck"><div><b>Büfékocsi ma nem használt</b><div class="muted">A büfékocsi hűtőit és takarítását csak akkor kell vezetni, ha használatban van, vagy áruval feltöltve áll a bázison.</div></div>
+        <div class="row"><button class="btn" data-act="truckBase">Bázison áll, feltöltve</button><button class="btn primary" data-act="truckOn">Használatba veszem</button></div></div>`;
 }
 function oilCardHTML(f){
   const b = activeOil(f);
@@ -1720,6 +1721,7 @@ const A = {
     render();
   },
   truckPlace: d => { drafts.truck.place = d.v; renderModal(); },
+  truckBase: () => { if (needWho()) return; drafts.truck = {place: TRUCK_BASE}; A.truckSave(); },
   truckSave: () => {
     const date = ymd(), old = S.truck[date];
     S.truck[date] = {used: true, place: drafts.truck.place.trim(), t: old?.used ? old.t : hm(), who: S.who, ts: Date.now()};
