@@ -112,8 +112,10 @@ svg.sig path{fill:none;stroke:#1B2A33;stroke-width:6;stroke-linecap:round;stroke
 .sumrow.bad .ic{background:var(--hot)}
 .sumrow small{display:block;color:var(--muted);font-size:14px}
 .closed{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-color:var(--ok);background:var(--ok-bg)}
-.ugrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px}
+.ugrid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:22px 16px}
 .unitbox{display:flex;flex-direction:column;gap:6px}
+.unitbox .uname b{font-size:19px}
+.unitbox .uname span{color:var(--muted);font-size:15px;margin-left:6px}
 .unitbox .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cleanbtn{all:unset;box-sizing:border-box;cursor:pointer;padding:10px 14px;border-radius:var(--r);border:2px solid var(--line);background:var(--panel);font-size:15px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .cleanbtn span:first-child{font-weight:700}
@@ -681,15 +683,16 @@ function dayLabel(date){
   const diff = Math.round((new Date(ymd()) - new Date(date)) / 864e5);
   return diff === 1 ? 'tegnap' : fmtDate(date);
 }
+const SLOT_NAME = {de: 'Délelőtt', du: 'Délután'};
 function m2Tile(u, slot, date){
   const rec = (S.m2[date] || {})[m2KeyIn(S.m2[date] || {}, u, slot)];
   if (!rec && !unitActive(u, date)) return `<button class="tile ${u.kind} empty off" data-act="truckOn">
-    <div><div class="name">${esc(u.name)}</div><div class="slot">${esc(slot)} · ${LIMITS[u.kind].label}</div></div>
+    <div class="name">${SLOT_NAME[slot]}</div>
     <div class="prev"><b>Ma nem használt</b></div><div class="prev">Érintsd meg, ha mégis használatban van</div></button>`;
   if (!rec) {
     const p = lastBefore(S.m2, date, day => day[m2KeyIn(day, u, slot)]);
     return `<button class="tile ${u.kind} empty" data-act="m2" data-u="${u.id}" data-s="${esc(slot)}">
-      <div><div class="name">${esc(u.name)}</div><div class="slot">${esc(slot)} · ${LIMITS[u.kind].label}</div></div>
+      <div class="name">${SLOT_NAME[slot]}</div>
       <div class="todo">Ma még nincs mérés</div>
       <div class="prev">${p ? `Utolsó: ${fmt(p.rec.recheck?.v ?? p.rec.v)} °C · ${dayLabel(p.date)} ${p.rec.recheck?.t || p.rec.t}` : 'Érintsd meg a méréshez'}</div></button>`;
   }
@@ -700,7 +703,7 @@ function m2Tile(u, slot, date){
   const meta = rc && rc.v == null ? `kontrollmérés ${hm(new Date(rc.due))}-kor`
     : rc ? `kontroll ${rc.t} · ${esc(rc.who)}` : `${rec.t} · ${esc(rec.who)}`;
   return `<button class="tile ${u.kind} ${st}" data-act="m2" data-u="${u.id}" data-s="${esc(slot)}">
-    <div><div class="name">${esc(u.name)}</div><div class="slot">${esc(slot)} · ${spec.label}</div></div>
+    <div class="name">${SLOT_NAME[slot]}</div>
     <div class="val ${extra ? 'sm' : ''}">${rc?.v != null ? `<span class="bad">${valHTML(rec, 'v')}</span> → ${valHTML(rec, 'rc')}` : valHTML(rec, 'v')}<small>°C</small></div>
     <div class="meta">${meta}</div></button>`;
 }
@@ -791,7 +794,7 @@ function closeCardHTML(date){
 }
 function fridgeBoxHTML(u, date){
   const last = lastClean(u), due = cleanDue().includes(u), today = S.fcl.find(r => r.unit === u.id && r.date === date);
-  return `<div class="unitbox"><div class="pair">${u.slots.map(s => m2Tile(u, s, date)).join('')}</div>
+  return `<div class="unitbox" role="group" aria-label="${esc(u.name)}"><div class="uname"><b>${esc(u.name)}</b> <span>${LIMITS[u.kind].label}</span></div><div class="pair">${u.slots.map(s => m2Tile(u, s, date)).join('')}</div>
     <button class="cleanbtn ${today ? 'cdone' : due ? 'cdue' : ''}" data-act="fclean" data-u="${u.id}"><span>${today ? '✓ Kitakarítva ma' : 'Kitakarítva'}</span>
       <span>${last ? `utoljára ${fmtDate(last.date)} · ${esc(last.who)}` : 'még nincs rögzítve'}${due && !today ? ' · esedékes' : ''}</span></button></div>`;
 }
