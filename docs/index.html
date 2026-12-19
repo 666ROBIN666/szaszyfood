@@ -2109,23 +2109,33 @@ async function exportXlsx(month){
       return {cells: [w, c ? fmtDate(c.date) : 'még nem fogadta el', c && !c.sig ? 'korábbi, aláírás nélkül' : ''], bad: c ? [] : [1], h: c?.sig ? SIGH : undefined, imgs: c?.sig ? [[2, c.sig]] : []}; }))
     .getRow(3).height = 58;
 
-  // 5.1.4 Hűtőnapló – napok soronként, hűtőnként de/du, Ellenőrizte; alul Takarította
-  const units = S.settings.units, slotCols = units.flatMap(u => u.slots.map(s => ({u, s})));
-  const fridgeRows = [...Array(days)].map((_, i) => {
-    const date = `${month}-${pad2(i+1)}`, rec = S.m2[date] || {}, bad = [];
-    const vals = slotCols.map(({u, s}, j) => { const r = rec[m2KeyIn(rec, u, s)];
-      if (r && evalT(r.recheck?.v ?? r.v, LIMITS[u.kind]) === 'bad') bad.push(j + 1);
-      return r ? xm2(r) : (u.loc === 'truck' && !truckUsed(date) ? 'n.h.' : ''); });
-    const c = closeOf(date);
-    return {cells: [i + 1, ...vals, c ? '' : [...new Set(Object.values(rec).map(r => r.who))].join(', ')], bad, h: c ? 24 : undefined, imgs: c ? [[slotCols.length + 1, c.sig]] : []};
-  });
-  const cleanCells = units.flatMap(u => u.slots.map((s, j) => j ? '' : S.fcl.filter(r => r.unit === u.id && inM(r.date)).sort((a, b) => a.ts - b.ts)
-    .map(r => `${r.date.slice(8)}.: ${r.who}`).join('\n')));
-  fridgeRows.push({cells: [`Takarította (hűtő hetente, fagyasztó havonta)`, ...cleanCells, ''], strong: false});
-  const fws = sheet('5.1.4 Hűtőnapló', '5.1.4 Hűtőterek hőmérséklet-ellenőrzési lapja',
-    'Kívánt érték: hűtő 0–5 °C, fagyasztó −18 °C alatt. de = délelőtt, du = délután, n.h. = a büfékocsi nem volt használatban. Eltérés esetén intézkedés a műszaknaplóban. Az Ellenőrizte rovat a nap zárásakor adott aláírás.',
-    [{h:'Nap',w:8}, ...slotCols.map(({u, s}) => ({h: `${u.name}\n${s}`, w: 11, t: 1})), {h:'Ellenőrizte',w:16}], fridgeRows);
-  { const last = fws.lastRow.number; let c = 2; units.forEach(u => { if (u.slots.length > 1) fws.mergeCells(last, c, last, c + u.slots.length - 1); c += u.slots.length; }); fws.lastRow.height = 15 * Math.max(1, ...cleanCells.map(t => t.split('\n').length)); }
+  // 5.1.4 Hűtőnapló – két lap, mint a kézikönyvben (büfékocsi, bázistelephely): napok soronként, hűtőnként de/du, Ellenőrizte; alul Takarította
+  const fridgeSheet = (name, place, units, note) => {
+    if (!units.length) return;
+    const slotCols = units.flatMap(u => u.slots.map(s => ({u, s})));
+    const rows = [...Array(days)].map((_, i) => {
+      const date = `${month}-${pad2(i+1)}`, rec = S.m2[date] || {}, bad = [];
+      const recs = slotCols.map(({u, s}) => rec[m2KeyIn(rec, u, s)]);
+      const unused = units.every(u => !unitActive(u, date)) && !recs.some(Boolean);   // a büfékocsi aznap nem volt használatban
+      const vals = recs.map((r, j) => { const u = slotCols[j].u;
+        if (r && evalT(r.recheck?.v ?? r.v, LIMITS[u.kind]) === 'bad') bad.push(j + 1);
+        return r ? xm2(r) : (unitActive(u, date) ? '' : 'n.h.'); });
+      const c = unused ? null : closeOf(date);
+      return {cells: [i + 1, ...vals, c ? '' : [...new Set(recs.filter(Boolean).map(r => r.who))].join(', ')], bad, h: c ? 24 : undefined, imgs: c ? [[slotCols.length + 1, c.sig]] : []};
+    });
+    const cleanCells = units.flatMap(u => u.slots.map((s, j) => j ? '' : S.fcl.filter(r => r.unit === u.id && inM(r.date)).sort((a, b) => a.ts - b.ts)
+      .map(r => `${r.date.slice(8)}.: ${r.who}`).join('\n')));
+    rows.push({cells: ['Takarította', ...cleanCells, '']});
+    const ws = sheet(name, `5.1.4 Hűtőterek hőmérséklet-ellenőrzési lapja – ${place}`,
+      `Kívánt érték: hűtő 0–5 °C, fagyasztó −18 °C alatt. de = délelőtt, du = délután${note}. Eltérés esetén intézkedés a műszaknaplóban. Takarítás: hűtő hetente, fagyasztó havonta. Az Ellenőrizte rovat a nap zárásakor adott aláírás.`,
+      [{h:'Nap',w:12}, ...slotCols.map(({u, s}) => ({h: `${u.name}\n${s}`, w: 13, t: 1})), {h:'Ellenőrizte',w:18}], rows);
+    ws.getRow(3).height = 44;
+    const last = ws.lastRow.number; let c = 2;
+    units.forEach(u => { if (u.slots.length > 1) ws.mergeCells(last, c, last, c + u.slots.length - 1); c += u.slots.length; });
+    ws.lastRow.height = 15 * Math.max(1, ...cleanCells.map(t => t.split('\n').length));
+  };
+  fridgeSheet('5.1.4 Hűtőnapló büfékocsi', 'Büfé kocsi', S.settings.units.filter(u => u.loc === 'truck'), ', n.h. = a büfékocsi nem volt használatban');
+  fridgeSheet('5.1.4 Hűtőnapló bázis', 'Bázis telephely', S.settings.units.filter(u => u.loc !== 'truck'), '');
 
   // 5.1.5 Rovar- és rágcsálóirtás (aláírás nélkül; a gázmester neve szövegként)
   sheet('5.1.5 Rovarirtás', '5.1.5 Rovar- és rágcsálóirtási napló', 'Gyakoriság: félévente vagy gyanú esetén. (Minden bejegyzés.)',

@@ -140,13 +140,19 @@ function olvashatoLapok_(vals, changed) {
         r.packOk ? 'Igen' : 'Nem', r.accepted ? 'Igen' : 'Nem', r.note, javit(r), r.who];
     }));
 
-  if (changed.m2 || changed.set) lap_('M2 Hőmérséklet',
-    ['Dátum', 'Hűtő / fagyasztó', 'Mérés', 'Érték (°C)', 'Idő', 'Aláírás', 'Kontrollmérés', 'Javítás'],
-    (docs.m2 || []).map(function (d) {
-      var k = d.p[2].split('_'), r = d.v, rc = r.recheck;
-      return [d.p[1], egysegek[k[0]] || k[0], k.slice(1).join('_'), r.v, r.t, r.who,
-        rc ? (rc.v != null ? rc.v + ' °C (' + rc.t + ', ' + rc.who + ')' : 'függőben') : '', javit(r)];
-    }).sort(szerint(function (r) { return r[0] + r[4] + r[1]; })));
+  if (changed.m2 || changed.set) {
+    // két lap, mint a kézikönyvben; a régi időpontnevek (reggel/este) de/du-ként
+    var kocsi = {}, DEDU = {reggel: 'de', 'nyitáskor': 'de', este: 'du', 'napközben': 'du'};
+    (set.units || []).forEach(function (u) { if (u.loc === 'truck') kocsi[u.id] = true; });
+    [['5.1.4 Hűtőnapló büfékocsi', true], ['5.1.4 Hűtőnapló bázis', false]].forEach(function (x) {
+      lap_(x[0], ['Dátum', 'Hűtő / fagyasztó', 'Mérés', 'Érték (°C)', 'Idő', 'Aláírás', 'Kontrollmérés', 'Javítás'],
+        (docs.m2 || []).filter(function (d) { return !!kocsi[d.p[2].split('_')[0]] === x[1]; }).map(function (d) {
+          var k = d.p[2].split('_'), r = d.v, rc = r.recheck, mikor = k.slice(1).join('_');
+          return [d.p[1], egysegek[k[0]] || k[0], DEDU[mikor] || mikor, r.v, r.t, r.who,
+            rc ? (rc.v != null ? rc.v + ' °C (' + rc.t + ', ' + rc.who + ')' : 'függőben') : '', javit(r)];
+        }).sort(szerint(function (r) { return r[0] + r[4] + r[1]; })));
+    });
+  }
 
   if (changed.m3) lap_('M3 Hőkezelés',
     ['Dátum', 'Idő', 'Termék', 'Maghőm. sütés után (°C)', 'Javítás', 'Aláírás'],
