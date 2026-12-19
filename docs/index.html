@@ -349,7 +349,7 @@ const DEFAULT = () => ({
   settings: {
     business: 'Szaszifood',
     // a valódi nevek csak a beállításokban (és a szinkronizált táblázatban) vannak, a kódban nem
-    workers: [], opName: '', adminName: '',
+    workers: [], opName: '', adminName: '', legacy: false, staff: false,
     units: [
       {id:'h1', name:'Hűtő 1', kind:'cold', slots:['reggel','este'], loc:'base'},
       {id:'h2', name:'Hűtő 2', kind:'cold', slots:['reggel','este'], loc:'base'},
@@ -389,7 +389,7 @@ function migrate(){
   S.close ||= {}; S.fcl ||= [];
   // hűtők: a mérési időpontok felirata „de” / „du” (a régi kulcsok olvasása megmarad, lásd m2KeyIn)
   st.units.forEach(u => { if (u.slots.join() !== 'de,du') u.slots = ['de', 'du']; });
-  st.legacy ??= false;
+  st.legacy ??= false; st.staff ??= false;
   if (st.business === 'Szaszyfood') st.business = 'Szaszifood';   // az elírt cégnév javítása
 }
 migrate();
@@ -410,7 +410,7 @@ const CLEAN_DAYS = {cold: 7, frozen: 30};
 const lastClean = u => S.fcl.filter(r => r.unit === u.id).sort((a, b) => b.ts - a.ts)[0];
 const cleanDue = () => S.settings.units.filter(u => { const l = lastClean(u);
   return (u.loc !== 'truck' || truckUsed(ymd())) && (!l || Date.now() - l.ts > (CLEAN_DAYS[u.kind] || 7) * 864e5); });
-const people = () => [...new Set([S.settings.opName, ...S.settings.workers].map(s => (s || '').trim()).filter(Boolean))];
+const people = () => [...new Set([S.settings.opName, ...(S.settings.staff ? S.settings.workers : [])].map(s => (s || '').trim()).filter(Boolean))];
 const STORAGE = {cold: 'Hűtött', frozen: 'Fagyasztott', dry: 'Száraz'};
 const findSup = id => S.settings.supList.find(s => s.id === id);
 const findProd = id => S.settings.prodList.find(p => p.id === id);
@@ -436,7 +436,7 @@ SY = Object.assign({url: '', token: '', cursor: 0, known: {}, dirty: {}, device:
 function saveSY(){ try { localStorage.setItem(SYNC_KEY, JSON.stringify(SY)); } catch {} }
 
 const ARR_COLS = ['m1', 'm3', 'm6', 'm9', 'oil', 'cal', 'edu', 'pest', 'fcl'];
-const SET_KEYS = ['business', 'workers', 'units', 'supList', 'prodList', 'fryers', 'opName', 'adminName', 'legacy'];
+const SET_KEYS = ['business', 'workers', 'units', 'supList', 'prodList', 'fryers', 'opName', 'adminName', 'legacy', 'staff'];
 function flatten(){
   const out = {};
   ARR_COLS.forEach(c => S[c].forEach(r => { out[`${c}/${r.id}`] = r; }));
@@ -491,6 +491,8 @@ function trackChanges(){
   const flat = flatten(), now = Date.now();
   for (const [k, v] of Object.entries(flat)) {
     const h = h53(JSON.stringify(v));
+    // üres név első szinkronkor ne írja felül a táblázatban lévőt
+    if (SY.known[k] === undefined && v === '' && /^set\/(op|admin)Name$/.test(k)) { SY.known[k] = h; continue; }
     if (SY.known[k] !== h) { SY.known[k] = h; SY.dirty[k] = now; }
   }
   for (const k of Object.keys(SY.known)) if (!(k in flat)) { delete SY.known[k]; SY.dirty[k] = now; }
@@ -509,7 +511,8 @@ function applyRemote(docs){
     delete SY.dirty[d.k]; changed = true;
   });
   if (!changed) return;
-  if (!S.who && soloOp()) S.who = roleName('op');
+  soloWho();
+  if (modal === opNameView && roleName('op')) { modal = null; renderModal(); }   // közben megjött a név a szinkronból
   sortArrays();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
   if (!modal && !document.activeElement.matches('input,textarea,select')) render(); else renderNav();
@@ -559,7 +562,11 @@ function renderSyncChip(){ const el = $('#syncChip'); if (el) el.innerHTML = syn
 function pairWith(url, token){
   const fresh = !ARR_COLS.some(c => S[c].length) && !Object.keys(S.m2).length && !Object.keys(S.m4).length;
   Object.assign(SY, {url: url.trim(), token: token.trim(), cursor: 0, err: '', last: null});
-  if (fresh) markAllClean(); else { SY.known = {}; SY.dirty = {}; trackChanges(); }
+  if (fresh) {
+    markAllClean();
+    // a már megadott név felmegy, de ha a táblázatban van név, az marad (régi időbélyeg)
+    ['opName', 'adminName'].forEach(k => { if (S.settings[k]) SY.dirty[`set/${k}`] = 1; });
+  } else { SY.known = {}; SY.dirty = {}; trackChanges(); }
   saveSY(); syncNow();
 }
 const pairLink = () => `${location.origin}${location.pathname}#p=${btoa(unescape(encodeURIComponent(JSON.stringify({u: SY.url, k: SY.token}))))}`;
@@ -581,8 +588,9 @@ function save(){
 function h53(str, seed = 7){ let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed; for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); }
 const codeHash = c => h53('haccp:' + c);
 const ADMIN_HASH = '1pmg49wwojb';
-// alkalmazott nélkül az üzemeltetőnek nem kell kód: az app mindig üzemeltetői módban van (az admin továbbra is kóddal lép be)
-const autoOp = () => !S.settings.workers.length;
+// alapból nincs alkalmazott: az app mindig üzemeltetői módban van, kód és dolgozóválasztó nélkül (az admin kóddal lép be).
+// Ha lesz alkalmazott, az admin kapcsolja be (settings.staff).
+const autoOp = () => !S.settings.staff;
 let role = S.role === 'op' || autoOp() ? 'op' : 'worker';   // 'worker' | 'op' | 'admin' (az admin nem marad bejelentkezve újratöltés után)
 const isOp = () => role !== 'worker';
 const isAdmin = () => role === 'admin';
@@ -591,9 +599,11 @@ function setRole(r){ role = r; S.role = r === 'op' ? 'op' : null; save(); }
 const roleName = r => (S.settings[r === 'admin' ? 'adminName' : 'opName'] || '').trim();
 const isRoleName = n => !!n && [roleName('op'), roleName('admin')].includes(n) && !S.settings.workers.includes(n);
 // ha nincs alkalmazott, az üzemeltető vezeti a naplót: kód nélkül is az ő neve dolgozik (a beállításokhoz kód kell)
-const soloOp = () => !S.settings.workers.length && !!roleName('op');
+const soloOp = () => autoOp() && !!roleName('op');
 if (role === 'worker' && isRoleName(S.who) && !(soloOp() && S.who === roleName('op'))) S.who = '';
-if (!S.who && soloOp()) S.who = roleName('op');
+// egyszemélyes módban mindig az üzemeltető neve ír alá (a készüléken maradt régi nevek helyett is)
+function soloWho(){ if (autoOp() && !isAdmin()) S.who = roleName('op'); }
+soloWho();
 const FIX_MIN = 15;
 // ki és mikor rögzítette a bejegyzést (a 15 perces javítási szabályhoz)
 function entryInfo(ref){
@@ -640,6 +650,7 @@ function renderNav(){
 }
 function render(){
   if (role === 'worker' && autoOp()) role = 'op';
+  soloWho();
   const v = NAV.find(([k]) => k === view);
   if (!v || !allowed(v[2])) view = 'today';
   renderNav();
@@ -651,7 +662,8 @@ function topbar(title, sub){
       <button class="btn small" data-act="logout">Kijelentkezés</button></div>` : '') +
   `<div class="topbar"><h1>${title}${sub ? `<small>${sub}</small>` : ''}</h1>
     <div class="row"><span id="syncChip">${syncChipHTML()}</span>
-    <button class="who ${S.who?'':'missing'}" data-act="pickWho">Most dolgozik:<b>${esc(S.who || 'válassz')}</b></button></div></div>`;
+    ${autoOp() && S.who ? `<span class="who" style="cursor:default">${isAdmin() ? 'Admin' : 'Üzemeltető'}:<b>${esc(S.who)}</b></span>`
+      : `<button class="who ${S.who?'':'missing'}" data-act="pickWho">${autoOp() ? 'Üzemeltető' : 'Most dolgozik'}:<b>${esc(S.who || (autoOp() ? 'név megadása' : 'válassz'))}</b></button>`}</div></div>`;
 }
 function needWho(){
   if (!S.who && soloOp()) { S.who = roleName('op'); save(); return false; }
@@ -1065,6 +1077,9 @@ function viewAdmin(){
   `<div class="card"><h3 style="margin:0 0 12px">Üzemeltetői kód</h3>
     <p class="muted" style="margin-top:0">${S.opCode ? 'Van érvényes üzemeltetői kód. Új kód generálásakor a régi azonnal érvénytelen lesz.' : 'Még nincs üzemeltetői kód, így az üzemeltető nem tud belépni.'}</p>
     <button class="btn primary" data-act="genCode">${S.opCode ? 'Új kód generálása' : 'Kód generálása'}</button></div>
+  <div class="card" style="margin-top:16px"><h3 style="margin:0 0 12px">Alkalmazottak</h3>
+    <p class="muted" style="margin-top:0">${autoOp() ? 'Most nincs alkalmazott: mindig az üzemeltető ír alá, kód nélkül. Bekapcsolva az app megkérdezi, ki dolgozik, és a beállításokhoz üzemeltetői kód kell.' : 'Az app megkérdezi, ki dolgozik, és a beállításokhoz üzemeltetői kód kell.'}</p>
+    <button class="btn" data-act="staffToggle">${autoOp() ? 'Van alkalmazott, bekapcsolom' : 'Nincs alkalmazott, kikapcsolom'}</button></div>
   <div class="card" style="margin-top:16px"><h3 style="margin:0 0 12px">Régi naplók</h3>
     <p class="muted" style="margin-top:0">A kézikönyvben nem szereplő naplók (áruátvétel, sütés, felolvasztás, sütőzsiradék, heti takarítás és ellenőrzés, hőmérő-kalibrálás, beszállítói lista) el vannak rejtve. A korábban rögzített adataik megmaradnak és szinkronizálnak. Bekapcsolva újra látszanak a menüben és az Excelben.</p>
     <button class="btn" data-act="legacyToggle">${legacy() ? 'Régi naplók elrejtése' : 'Régi naplók megjelenítése'}</button></div>
@@ -1092,9 +1107,9 @@ function viewSettings(){
   const st = S.settings;
   return topbar('Beállítások') + syncCardHTML() +
   `<h2>Alapadatok</h2><div class="card"><label class="f"><span>Vállalkozás neve (az Excel fejlécébe kerül)</span><input type="text" data-set="business" value="${esc(st.business)}"></label>
-    <div class="cols"><label class="f"><span>Üzemeltető neve (üzemeltetői kóddal belépve ez a név dolgozik)</span><input type="text" data-set="opName" value="${esc(st.opName)}" autocomplete="off"></label>
+    <div class="cols"><label class="f"><span>Üzemeltető neve (ő ír alá mindent)</span><input type="text" data-set="opName" value="${esc(st.opName)}" autocomplete="off"></label>
       <label class="f"><span>Admin neve${isAdmin() ? '' : ' (csak az admin módosíthatja)'}</span><input type="text" data-set="adminName" value="${esc(st.adminName)}" autocomplete="off" ${isAdmin() ? '' : 'disabled'}></label></div>
-    <label class="f"><span>Dolgozók (soronként egy név; az üzemeltető nevét nem kell ide írni)</span><textarea data-set="workers">${esc(st.workers.join('\n'))}</textarea></label>
+    ${autoOp() ? '' : `<label class="f"><span>Dolgozók (soronként egy név; az üzemeltető nevét nem kell ide írni)</span><textarea data-set="workers">${esc(st.workers.join('\n'))}</textarea></label>`}
     ${legacy() ? `<label class="f"><span>Fritőzök (soronként egy; ha üres, nincs sütőzsiradék-napló)</span><textarea data-set="fryers">${esc(st.fryers.join('\n'))}</textarea></label>` : ''}</div>
   <h2>Beszállítók <span class="sub">M7 · csak regisztrált élelmiszer-vállalkozótól</span></h2>
   <div class="card">${st.supList.length ? st.supList.slice().sort((a, b) => a.name.localeCompare(b.name, 'hu')).map(s => {
@@ -1195,7 +1210,14 @@ function sigPNG(d){
   return sigPngCache[d] = c.toDataURL('image/png');
 }
 
+// egyszemélyes módban csak az üzemeltető nevét kérjük be, egyszer (a név a nyilvános kódba nem kerülhet)
+function opNameView(){
+  return `<div class="sheet"><h3>Az üzemeltető neve</h3><p class="lim">Csak egyszer kell megadni. Ezután mindent ez a név ír alá, és a többi készülékre is átkerül.</p>
+    <label class="f"><input type="text" id="opNameIn" autocomplete="off" aria-label="Az üzemeltető neve"></label>
+    <div class="foot"><button class="btn" data-act="close">Később</button><button class="btn primary" data-act="opNameSave">Mentés</button></div></div>`;
+}
 function openWho(then){
+  if (autoOp()) { modal = opNameView; return render(); }
   modal = () => `<div class="sheet"><h3>Ki dolgozik most?</h3><p class="lim">Minden bejegyzés az ő nevével lesz aláírva.</p>
     ${S.settings.workers.length ? `<div class="chips">${S.settings.workers.map((w,i) => `<button class="chip" data-act="setWho" data-i="${i}" aria-pressed="${S.who===w}">${esc(w)}</button>`).join('')}</div>`
       : '<p class="muted" style="margin:0">Még nincs dolgozó a listán. A dolgozókat az üzemeltető veszi fel a Beállításokban.</p>'}
@@ -1483,6 +1505,11 @@ const A = {
   go: d => { view = d.v; window.scrollTo(0, 0); render(); },
   close: () => closeModal(),
   pickWho: () => openWho(),
+  opNameSave: () => {
+    const n = $('#opNameIn').value.trim(); if (!n) return toast('Írd be a nevet.', true);
+    S.settings.opName = n; soloWho(); save(); closeModal(); toast(`Mentve: ${n}`);
+  },
+  staffToggle: () => { if (!isAdmin()) return; S.settings.staff = !S.settings.staff; save(); render(); toast(S.settings.staff ? 'Alkalmazottak kezelése bekapcsolva' : 'Egyszemélyes mód: mindig az üzemeltető ír alá'); },
   setWho: d => switchWho(S.settings.workers[+d.i]),
   addWho: () => {
     const name = $('#newWho').value.trim(); if (!name) return toast('Írd be a neved.', true);
@@ -1933,6 +1960,7 @@ document.addEventListener('keydown', e => {
     else if (e.key === 'Escape') closeModal();
     return;
   }
+  if (e.key === 'Enter' && e.target.id === 'opNameIn') return A.opNameSave();
   if (e.key === 'Enter' && e.target.id === 'newWho') return A.addWho();
   if (!padState) return;
   if (/^[0-9]$/.test(e.key)) padKey(e.key);
